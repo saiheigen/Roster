@@ -450,7 +450,9 @@ function runRuleSelfTests(){
  c('安官週日 18–22 留守',sundayStay(t(sunday,7,'officer'))&&!sundayStay(t(sunday,6,'officer')));
  for(const pool of ['door','officer']){
   const conscript=mk(pool);conscript.events=[{type:'義務役',start:sunday-1,end:sunday+7}];
-  c(names[pool]+'義務役六、日所有時段禁排',[sunday-1,sunday].every(day=>slots[pool].every(s=>!!staticReason(conscript,t(day,s.num,pool)))));
+  const overlap=s=>s.start<22&&s.end>8;
+  c(names[pool]+'義務役六、日與 08–22 重疊的班禁排',[sunday-1,sunday].every(day=>slots[pool].filter(overlap).every(s=>!!staticReason(conscript,t(day,s.num,pool)))));
+  c(names[pool]+'義務役六、日 08–22 以外的班可排',[sunday-1,sunday].every(day=>slots[pool].filter(s=>!overlap(s)).every(s=>!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役平日或資格期間外可排',[sunday-8,sunday+1,sunday+13].every(day=>!staticReason(conscript,t(day,1,pool))));
  }
  c('安官同日不得多站',!!conflict(q,t(d,7,'officer'),new Map([[q.key,[t(d,6,'officer')]]])));
