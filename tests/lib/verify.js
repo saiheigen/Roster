@@ -18,6 +18,10 @@ function eventBlocks(rules, e, t, pool) {
     if (rule.weekend && ![0, 6].includes(weekday(t.day))) continue;
     if (rule.slots === 'night' && !isNight(t)) continue;
     if (rule.hours && (t.start >= rule.hours[1] || t.start + t.dur <= rule.hours[0])) continue;  // 與禁排時段沒有重疊就可排
+    if (rule.only) {  // 限排：白名單
+      const fits = e.days.some(x => x === weekday(t.day)) && !(t.start < e.hours[0]) && !(t.start + t.dur > e.hours[1]);
+      if (fits) continue;
+    }
     if (rule.slots === 'noon' && !isNoon(t)) continue;
     if (rule.slots === 'early' && t.start >= (pool === 'door' ? 8 : 6)) continue;
     return true;

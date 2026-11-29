@@ -458,6 +458,12 @@ function runRuleSelfTests(){
   const work=s=>s.start<18&&s.end>8;
   c(names[pool]+'營站人員每天與 08–18 重疊的班禁排',[sunday-3,sunday-1,sunday,sunday+3].every(day=>slots[pool].filter(work).every(s=>!!staticReason(canteen,t(day,s.num,pool)))));
   c(names[pool]+'營站人員 08–18 以外的班可排',[sunday-3,sunday,sunday+3].every(day=>slots[pool].filter(s=>!work(s)).every(s=>!staticReason(canteen,t(day,s.num,pool)))));
+  const only=mk(pool);only.events=[{type:'限排',start:sunday-7,end:sunday+7,days:[4,6],hours:[12,18]}];
+  const inside=s=>s.start>=12&&s.end<=18,thu=sunday-3,sat=sunday-1;
+  c(names[pool]+'限排：週四、六 12–18 內的班可排',[thu,sat].every(day=>slots[pool].filter(inside).every(s=>!staticReason(only,t(day,s.num,pool)))));
+  c(names[pool]+'限排：週四、六其他時段禁排',[thu,sat].every(day=>slots[pool].filter(s=>!inside(s)).every(s=>!!staticReason(only,t(day,s.num,pool)))));
+  c(names[pool]+'限排：其他星期整天禁排、期間外可排',[sunday,sunday-2,sunday+1].every(day=>slots[pool].every(s=>!!staticReason(only,t(day,s.num,pool))))&&slots[pool].every(s=>!staticReason(only,t(sunday+8,s.num,pool))));
+  c('限排文字解析',JSON.stringify(parseOnlyKind('限排 四六 12-18'))==='{"days":[4,6],"hours":[12,18]}'&&JSON.stringify(parseOnlyKind('限排四六1218'))==='{"days":[4,6],"hours":[12,18]}'&&parseOnlyKind('限排 12-18').bad&&parseOnlyKind('全面免哨')===null);
   c(names[pool]+'營站人員資格期間外可排',[sunday-4,sunday+4].every(day=>slots[pool].every(s=>!staticReason(canteen,t(day,s.num,pool)))));
  }
  c('安官同日不得多站',!!conflict(q,t(d,7,'officer'),new Map([[q.key,[t(d,6,'officer')]]])));

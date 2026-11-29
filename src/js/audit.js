@@ -32,6 +32,8 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(rule.weekend&&!(wday(d)===0||wday(d)===6))continue;
      if(rule.slots==='night'&&!(t.start<6||t.start>=22))continue;
      if(rule.hours){const [from,to]=rule.hours;if(t.start>=to||t.start+t.dur<=from)continue;}
+     // 限排：星期與時段都符合才可排（班要整段落在時段內）
+     if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=t.start&&t.start+t.dur<=e.hours[1])continue;
      if(rule.slots==='noon'&&t.start!==12)continue;
      if(rule.slots==='early'&&t.start>=(pool==='door'?8:6))continue;
      blocked=true;break;

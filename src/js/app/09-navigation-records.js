@@ -61,7 +61,7 @@ function renderRecordEditor(){
  const def=recordDefs[currentCat];$('categoryHelp').textContent=def.tip;$('bulkInfo').textContent='每行一筆，依序填入'+def.hint;
  $('recordCategory').value=currentCat;
  document.querySelectorAll('[data-raw]').forEach(el=>el.classList.toggle('active',el.dataset.raw===currentCat));
- for(const [name,visible] of [['poolField',!!def.history],['startField',!def.weight&&!def.carry&&currentCat!=='kitchen'],['endField',!!def.end],['typeField',!!def.type],['weightField',!!def.weight],['carryField',!!def.carry],['slotField',!!def.history]])$(name).classList.toggle('hidden',!visible);
+ for(const [name,visible] of [['poolField',!!def.history],['startField',!def.weight&&!def.carry&&currentCat!=='kitchen'],['endField',!!def.end],['typeField',!!def.type],['onlyField',!!def.type&&$('restrictionType').value==='限排'],['weightField',!!def.weight],['carryField',!!def.carry],['slotField',!!def.history]])$(name).classList.toggle('hidden',!visible);
  $('dateStartLabel').textContent=def.history?'值勤日期':currentCat==='leave'?'休假起日':currentCat==='meal'||currentCat==='nightcheck'||currentCat==='driver'?'勤務日期':currentCat==='exempt'?'生效日（可留空）':'開始日期';
  $('dateEndLabel').textContent=currentCat==='leave'?'休假最後一天':currentCat==='exempt'?'結束日（可留空）':'結束日期';
  slotPicker();refreshPersonOptions();renderRecords();
@@ -164,7 +164,7 @@ function editRecord(i){const fields=csvFields($(currentCat).value.split(/\r?\n/)
  const token=currentCat==='history'?fields[3]||'':fields[0]||'';
  const matches=[...rosterPersons('door'),...rosterPersons('officer')].filter(p=>p.name===token);
  $('personPicker').value=matches.length===1?matches[0].id:token;
- if(currentCat==='exempt')$('restrictionType').value=fields[1]||'全面免哨';
+ if(currentCat==='exempt'){const k=fields[1]||'全面免哨',o=parseOnlyKind(k);$('restrictionType').value=o?'限排':k;if(o&&!o.bad)setOnlyFields(o);}
  if(currentCat==='business')$('weight').value=fields[1]||'0.333333';
  if(currentCat==='carry')$('carryNum').value=fields[1]||'0';
  const shift=currentCat==='history'?1:currentCat==='exempt'?2:1;
@@ -176,6 +176,9 @@ function deleteRecord(i){let a=$(currentCat).value.split(/\r?\n/);if(i<0||i>=a.l
  invalidateResult();refreshUX();renderRecordEditor();saveAutoNow();
  offerUndo(snapshot,'已刪除 1 筆'+recordDefs[currentCat].title+'紀錄');$('recordStatus').textContent='✅ 已刪除；15 秒內可按下方撤銷。';}
 function resetRecord(){editingLine=null;$('personFilter').value='';$('dateStart').value='';$('dateEnd').value='';$('personPicker').value='';$('carryNum').value='0';$('weight').value='0.333333';renderRecordEditor();}
+function setOnlyFields(o){document.querySelectorAll('#onlyDays input').forEach(b=>b.checked=o.days.includes(Number(b.value)));$('onlyFrom').value=String(o.hours[0]);$('onlyTo').value=String(o.hours[1]);}
+function onlyFieldsKind(){const days=[...document.querySelectorAll('#onlyDays input:checked')].map(b=>Number(b.value)).sort((a,b)=>a-b),from=Number($('onlyFrom').value),to=Number($('onlyTo').value);
+ if(!days.length)return {error:'請勾選可以排的星期。'};if(!(from<to))return {error:'可以排的時段：結束要晚於開始。'};return {kind:onlyKindText({days,hours:[from,to]})};}
 function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];const p=$('personPicker').value;
  if(!p){$('recordStatus').textContent='請先從名冊選人。';return;}
  const s=$('dateStart').value,ed=$('dateEnd').value;
@@ -185,7 +188,7 @@ function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];con
  if(def.optional&&Boolean(s)!==Boolean(ed)){$('recordStatus').textContent='長期適用請留空兩個日期；指定期間請填起日與迄日。';return;}
  let f;
  if(def.history)f=[$('historyPool').value,s,$('historySlot').value,p];
- else if(def.type)f=[p,$('restrictionType').value,s,ed];
+ else if(def.type){let k=$('restrictionType').value;if(k==='限排'){const o=onlyFieldsKind();if(o.error){$('recordStatus').textContent=o.error;return;}k=o.kind;}f=[p,k,s,ed];}
  else if(def.weight)f=[p,$('weight').value];
  else if(def.carry)f=[p,$('carryNum').value];
  else if(currentCat==='kitchen')f=[p];

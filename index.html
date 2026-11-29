@@ -12,7 +12,7 @@
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="哨務工作台" name="apple-mobile-web-app-title"/>
-<title>哨務工作台 v10.10｜離線整合版</title>
+<title>哨務工作台 v10.11｜離線整合版</title>
 <style>
 :root{font-synthesis:none}
 *{box-sizing:border-box}
@@ -718,6 +718,13 @@ header.top #monthTop::-webkit-date-and-time-value{text-align:center;margin:auto}
  header.top .topin{grid-template-columns:minmax(0,1fr) minmax(0,8.5rem)}
  header.top .top-month{width:100%;max-width:8.5rem}
 }
+
+/* 勤務資格：限排的星期與時段 */
+.only-days{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
+.only-days label{display:inline-flex;align-items:center;gap:4px;font-size:15px}
+.only-days input{width:20px;height:20px}
+.only-hours{display:flex;align-items:center;gap:8px}
+.only-hours select{width:auto;min-width:76px}
 /* 觸控裝置與窄螢幕 */
 @media (max-width:760px),(pointer:coarse){
  html body button:not([hidden]){min-block-size:44px!important;min-inline-size:44px!important}
@@ -1192,7 +1199,7 @@ const RosterInflate=(()=>{
 </script><section id="runProgress" role="dialog" aria-modal="true" aria-labelledby="runTitle" hidden><div class="run-card">
 <h2 id="runTitle" tabindex="-1">正在排班</h2><progress id="runBar" max="100" value="0" aria-label="排班階段進度"></progress>
 <p id="runPhase" role="status" aria-live="polite"></p><button id="runInterrupt" type="button">取消排班</button></div></section><section id="unlockBox" class="card" hidden><h2>解鎖哨務工作台</h2><form id="unlockForm"><label for="unlockPass">本機存檔密碼</label><input id="unlockPass" type="password" autocomplete="current-password"><button id="unlockVault" type="submit">解鎖</button></form><p id="unlockHint" role="status"></p><button id="eraseLocked" type="button">清除本機資料</button></section>
-<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.10</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
+<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.11</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
 <div aria-live="polite" id="quickMessage" role="alert"></div>
 <div class="layout">
 <aside class="sidebar"><div class="box"><div class="label">工作區</div><nav aria-label="網站功能" class="stepnav"><button class="active" data-step="home"><span class="circle">◫</span> 總覽</button><button data-step="setup"><span class="circle">♙</span> 人員名冊</button><button data-step="records"><span class="circle">▦</span> 休假與勤務</button><button data-step="results"><span class="circle">≡</span> 每日班表</button></nav><div class="sidebar-divider"></div><div class="sidebar-note"><span class="dot"></span>本機離線運作<br/><small>排班結果須經單位審核</small></div></div></aside>
@@ -1270,7 +1277,8 @@ const RosterInflate=(()=>{
 <div class="field hidden" id="poolField"><label for="historyPool">勤務種類</label><select id="historyPool"><option value="大門">大門</option><option value="安官">安官</option></select></div>
 <div class="field" id="startField"><label for="dateStart" id="dateStartLabel">開始日期</label><input id="dateStart" type="date"/></div>
 <div class="field" id="endField"><label for="dateEnd" id="dateEndLabel">結束日期</label><input id="dateEnd" type="date"/></div>
-<div class="field hidden" id="typeField"><label for="restrictionType">限制類型</label><select id="restrictionType"><option value="全面免哨">全面免哨</option><option value="免夜哨">免夜哨</option><option value="免午間艱苦哨">免午間艱苦哨</option><option value="義務役">義務役（週六、日 08–22 禁排）</option><option value="營站人員">營站人員（每天 08–18 禁排）</option></select></div>
+<div class="field hidden" id="typeField"><label for="restrictionType">限制類型</label><select id="restrictionType"><option value="全面免哨">全面免哨</option><option value="免夜哨">免夜哨</option><option value="免午間艱苦哨">免午間艱苦哨</option><option value="義務役">義務役（週六、日 08–22 禁排）</option><option value="營站人員">營站人員（每天 08–18 禁排）</option><option value="限排">只排指定星期、時段</option></select></div>
+<div class="field hidden" id="onlyField"><label>可以排的星期</label><div class="only-days" id="onlyDays"><label><input type="checkbox" value="1"/>一</label><label><input type="checkbox" value="2"/>二</label><label><input type="checkbox" value="3"/>三</label><label><input type="checkbox" value="4"/>四</label><label><input type="checkbox" value="5"/>五</label><label><input type="checkbox" value="6"/>六</label><label><input type="checkbox" value="0"/>日</label></div><label for="onlyFrom" style="margin-top:8px">可以排的時段</label><div class="only-hours"><select aria-label="從幾點" id="onlyFrom"><option value="0">00</option><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option><option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option></select><span>到</span><select aria-label="到幾點" id="onlyTo"><option value="0">00</option><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option><option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option></select></div><small class="rank-hint">只排整段落在這段時間內的班，其他班都不排。例如 12–18：安官 12–18、大門 12–14、14–16、16–18。</small></div>
 <div class="field hidden" id="weightField"><label for="weight">值哨權重</label><input id="weight" max="1" min="0.01" step="any" type="number" value="0.333333"/></div>
 <div class="field hidden" id="carryField"><label for="carryNum">上月應減班數</label><input id="carryNum" min="0" step="1" type="number" value="0"/></div>
 <div class="field hidden" id="slotField"><label for="historySlot">時段編號</label><select id="historySlot"></select></div>
@@ -1406,7 +1414,7 @@ const RosterInflate=(()=>{
 <dialog id="backupPassDialog"><form method="dialog"><label for="backupPass">加密備份密碼</label><input id="backupPass" type="password" autocomplete="current-password"><button value="open">還原</button><button value="cancel">取消</button></form></dialog>
 <div class="row"><div class="field"><label for="snapshotPicker">本機自動快照（最多 2 份）</label><select id="snapshotPicker"><option value="">目前沒有自動快照</option></select></div><button id="restoreSnapshot" type="button">還原選取的快照</button></div>
 <p class="help" id="snapshotNotice">自動快照約每 6 小時保留一份較舊的進度，最多兩份。快照與主存檔在同一個 App 儲存空間，不能替代外部備份。</p>
-<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.10 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
+<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.11 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
 </main></div>
 
 <nav aria-label="網站功能" class="mobile-steps"><button class="active" data-step="home"><span>◫</span>總覽</button><button data-step="setup"><span>♙</span>人員</button><button data-step="records"><span>▦</span>勤務</button><button data-step="results"><span>≡</span>班表</button></nav>
@@ -3126,6 +3134,7 @@ function precisionSolve(highs,src,send){
 // r=[錨點,偏移,錨點,偏移]：S=事件起日、E=事件迄日，涵蓋 [錨點1+偏移1, 錨點2+偏移2] 的日期。
 // slots：night=22–06 夜哨、noon=12 時開始之午間班、early=次日清晨（大門 08 時前、安官 06 時前）。
 // hours=[起,迄]：班的時段與這段時間有重疊就禁排（例如 [8,22]：大門 08–10 至 20–22、安官 06–12、12–18、18–22）。
+// only：限排（白名單），只能排事件 days（0=週日…6=週六）且完全落在 hours=[起,迄] 之內的班，其餘一律禁排；星期與時段存在每筆事件上。
 // pool：只適用該勤務。weekend：只限週六、週日。why：排班與巡檢顯示的原因。
 // 排班判定（staticReason）與獨立巡檢（schedule-audit）各自以不同寫法讀取這張表，彼此交叉核對。
 const GUARD_EVENT_RULES=Object.freeze({
@@ -3139,6 +3148,7 @@ const GUARD_EVENT_RULES=Object.freeze({
          {r:['S',-1,'S',-1],slots:'night',why:'出車前夜哨'}],
  '義務役':[{r:['S',0,'E',0],weekend:true,hours:[8,22],why:'義務役週末禁排留守哨（08–22）'}],
  '營站人員':[{r:['S',0,'E',0],hours:[8,18],why:'營站人員禁排 08–18'}],
+ '限排':[{r:['S',0,'E',0],only:true,why:'限排指定星期與時段'}],
  'all':[{r:['S',0,'E',0],why:'全面免哨'}],
  'night':[{r:['S',0,'E',0],slots:'night',why:'免夜哨'}],
  'noon':[{r:['S',0,'E',0],slots:'noon',why:'免午間艱苦哨'}]
@@ -3271,6 +3281,8 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(rule.weekend&&!(wday(d)===0||wday(d)===6))continue;
      if(rule.slots==='night'&&!(t.start<6||t.start>=22))continue;
      if(rule.hours){const [from,to]=rule.hours;if(t.start>=to||t.start+t.dur<=from)continue;}
+     // 限排：星期與時段都符合才可排（班要整段落在時段內）
+     if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=t.start&&t.start+t.dur<=e.hours[1])continue;
      if(rule.slots==='noon'&&t.start!==12)continue;
      if(rule.slots==='early'&&t.start>=(pool==='door'?8:6))continue;
      blocked=true;break;
@@ -3361,6 +3373,16 @@ let last=null,currentPool='door',missingOnly=false;
 const pad=n=>String(n).padStart(2,'0');
 const dateText=(day)=>new Date(day*86400000).toISOString().slice(0,10);
 const weekday=day=>'日一二三四五六'[new Date(day*86400000).getUTCDay()];
+// 「限排 四六 12-18」→ {days:[4,6],hours:[12,18]}；不是限排或寫不完整回傳 null
+function parseOnlyKind(kind){
+ const m=/^限排\s*(.*)$/.exec(String(kind||'').trim());if(!m)return null;
+ const rest=m[1],h=/(\d{1,2})\s*[-–~～到至:]\s*(\d{1,2})/.exec(rest)||/(\d{2})(\d{2})/.exec(rest);
+ const days=[...new Set([...rest.replace(/[\d\s:：\-–~～到至]/g,'')].map(c=>'日一二三四五六'.indexOf(c==='天'?'日':c)).filter(i=>i>=0))].sort((a,b)=>a-b);
+ if(!h||!days.length)return {bad:true};
+ const from=Number(h[1]),to=Number(h[2]);if(!(from>=0&&to<=24&&from<to))return {bad:true};
+ return {days,hours:[from,to]};
+}
+const onlyKindText=o=>'限排 '+o.days.map(i=>'日一二三四五六'[i]).join('')+' '+pad(o.hours[0])+'-'+pad(o.hours[1]);
 const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText});
 const dateOf=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/86400000);
 const todayMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);};
@@ -3510,7 +3532,9 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
  }
  for(const row of validLines('exempt')){
   if(skipHeader(row))continue;const p=resolve(row.fields[0],'勤務資格',row.line);if(!p)continue;
-  const kind=String(row.fields[1]||'').trim();let typ='';if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/營站/.test(kind))typ='營站人員';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
+  const kind=String(row.fields[1]||'').trim(),only=parseOnlyKind(kind);let typ='';
+  if(only&&only.bad){errors.push('勤務資格第 '+row.line+' 行限排請寫星期與時段，例如「限排 四六 12-18」：'+kind);continue;}
+  if(only)typ='限排';else if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/營站/.test(kind))typ='營站人員';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
   if(!typ){errors.push('勤務資格第 '+row.line+' 行限制類型無法辨識：'+kind);continue;}
   try{const ma={},mb={},start=parseDate(row.fields[2],month,ma),end=parseDate(row.fields[3],month,mb);
    if((start===null)!==(end===null))throw Error('生效日與結束日請同時填寫，或同時留空表示永久');
@@ -3520,7 +3544,7 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
      yearSuspectRows.push(['exempt',row.fields.map(x=>String(x||'').trim()).join('\u001f')]);
     }
     else if(start!==null&&dateIsFar(start,end))distantRecords.push(`勤務資格第 ${row.line} 行：${dateText(start)}～${dateText(end)}`);
-    p.events.push({type:typ,start:start??-999999,end:end??999999});
+    p.events.push(only?{type:typ,start:start??-999999,end:end??999999,days:only.days,hours:only.hours}:{type:typ,start:start??-999999,end:end??999999});
   }catch(e){errors.push('勤務資格第 '+row.line+' 行：'+e.message);}
  }
  if(possibleYearTypos.length)warn('DATE_YEAR_SUSPECT',`⚠ 發現 ${possibleYearTypos.length} 筆疑似填成前一年／後一年的紀錄，休假或禁排可能因此失效。請核對：\n${possibleYearTypos.slice(0,6).join('\n')}${possibleYearTypos.length>6?'\n…其餘請到勤務紀錄核對':''}`);
@@ -3623,6 +3647,11 @@ function eventRuleReason(e,t,p){
   if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
   if(rule.slots==='night'&&!night(t))continue;
   if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
+  if(rule.only){
+   const wd='日一二三四五六'.indexOf(weekday(d));
+   if(e.days.includes(wd)&&t.start>=e.hours[0]&&t.start+t.dur<=e.hours[1])continue;
+   return '限排：只排週'+e.days.map(i=>'日一二三四五六'[i]).join('、')+' '+pad(e.hours[0])+'–'+pad(e.hours[1]);
+  }
   if(rule.slots==='noon'&&!noon(t))continue;
   if(rule.slots==='early'&&!(t.start<(t.pool==='door'?8:6)))continue;
   return rule.why;
@@ -4189,6 +4218,12 @@ function runRuleSelfTests(){
   const work=s=>s.start<18&&s.end>8;
   c(names[pool]+'營站人員每天與 08–18 重疊的班禁排',[sunday-3,sunday-1,sunday,sunday+3].every(day=>slots[pool].filter(work).every(s=>!!staticReason(canteen,t(day,s.num,pool)))));
   c(names[pool]+'營站人員 08–18 以外的班可排',[sunday-3,sunday,sunday+3].every(day=>slots[pool].filter(s=>!work(s)).every(s=>!staticReason(canteen,t(day,s.num,pool)))));
+  const only=mk(pool);only.events=[{type:'限排',start:sunday-7,end:sunday+7,days:[4,6],hours:[12,18]}];
+  const inside=s=>s.start>=12&&s.end<=18,thu=sunday-3,sat=sunday-1;
+  c(names[pool]+'限排：週四、六 12–18 內的班可排',[thu,sat].every(day=>slots[pool].filter(inside).every(s=>!staticReason(only,t(day,s.num,pool)))));
+  c(names[pool]+'限排：週四、六其他時段禁排',[thu,sat].every(day=>slots[pool].filter(s=>!inside(s)).every(s=>!!staticReason(only,t(day,s.num,pool)))));
+  c(names[pool]+'限排：其他星期整天禁排、期間外可排',[sunday,sunday-2,sunday+1].every(day=>slots[pool].every(s=>!!staticReason(only,t(day,s.num,pool))))&&slots[pool].every(s=>!staticReason(only,t(sunday+8,s.num,pool))));
+  c('限排文字解析',JSON.stringify(parseOnlyKind('限排 四六 12-18'))==='{"days":[4,6],"hours":[12,18]}'&&JSON.stringify(parseOnlyKind('限排四六1218'))==='{"days":[4,6],"hours":[12,18]}'&&parseOnlyKind('限排 12-18').bad&&parseOnlyKind('全面免哨')===null);
   c(names[pool]+'營站人員資格期間外可排',[sunday-4,sunday+4].every(day=>slots[pool].every(s=>!staticReason(canteen,t(day,s.num,pool)))));
  }
  c('安官同日不得多站',!!conflict(q,t(d,7,'officer'),new Map([[q.key,[t(d,6,'officer')]]])));
@@ -5253,7 +5288,7 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.10','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.11','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){
@@ -5894,7 +5929,7 @@ const recordDefs={
  meal:{title:'督伙',tip:'僅安官人員；一次督伙折抵一班，並檢查休息限制。',hint:'安官人員 / 日期',pool:'officer'},
  nightcheck:{title:'夜查',tip:'夜查前一天、當天、後一天全天禁排；主副查都要登錄。',hint:'人員 / 夜查日'},
  driver:{title:'車勤',tip:'出車前一天禁夜哨；出車當天全天禁排；次日大門自 08–10 班起、安官自 06–12 班起可排。',hint:'人員 / 出車日'},
- exempt:{title:'勤務資格',tip:'義務役週六、週日禁排 08–22 留守哨（大門 08–10 至 20–22；安官 06–12、12–18、18–22），其餘時段可排。營站人員每天禁排 08–18（大門 08–10 至 16–18；安官 06–12、12–18），18 時以後與清晨可排。日期都留空表示長期適用。',hint:'人員 / 限制類型 / 生效日 / 結束日',type:true,end:true,optional:true},
+ exempt:{title:'勤務資格',tip:'義務役週六、週日禁排 08–22 留守哨（大門 08–10 至 20–22；安官 06–12、12–18、18–22），其餘時段可排。營站人員每天禁排 08–18（大門 08–10 至 16–18；安官 06–12、12–18），18 時以後與清晨可排。「只排指定星期、時段」：例如勾週四、週六，時段 12–18，就只會排到這兩天整段落在 12–18 內的班。日期都留空表示長期適用。',hint:'人員 / 限制類型 / 生效日 / 結束日',type:true,end:true,optional:true},
  kitchen:{title:'固定伙房',tip:'固定伙房人員不參與大門或安官排班。',hint:'人員'},
  businessDay:{title:'業參實際日期',tip:'登記當天的業務。排班會優先避開已登記日；若當天確實全天不能輪值，請另外登記全面免哨。',hint:'人員 / 日期'},
  business:{title:'業參權重',tip:'人員本月排班參考權重，預設 1/3；仍須符合禁排條件。',hint:'人員 / 權重',weight:true},
@@ -5973,7 +6008,7 @@ function renderRecordEditor(){
  const def=recordDefs[currentCat];$('categoryHelp').textContent=def.tip;$('bulkInfo').textContent='每行一筆，依序填入'+def.hint;
  $('recordCategory').value=currentCat;
  document.querySelectorAll('[data-raw]').forEach(el=>el.classList.toggle('active',el.dataset.raw===currentCat));
- for(const [name,visible] of [['poolField',!!def.history],['startField',!def.weight&&!def.carry&&currentCat!=='kitchen'],['endField',!!def.end],['typeField',!!def.type],['weightField',!!def.weight],['carryField',!!def.carry],['slotField',!!def.history]])$(name).classList.toggle('hidden',!visible);
+ for(const [name,visible] of [['poolField',!!def.history],['startField',!def.weight&&!def.carry&&currentCat!=='kitchen'],['endField',!!def.end],['typeField',!!def.type],['onlyField',!!def.type&&$('restrictionType').value==='限排'],['weightField',!!def.weight],['carryField',!!def.carry],['slotField',!!def.history]])$(name).classList.toggle('hidden',!visible);
  $('dateStartLabel').textContent=def.history?'值勤日期':currentCat==='leave'?'休假起日':currentCat==='meal'||currentCat==='nightcheck'||currentCat==='driver'?'勤務日期':currentCat==='exempt'?'生效日（可留空）':'開始日期';
  $('dateEndLabel').textContent=currentCat==='leave'?'休假最後一天':currentCat==='exempt'?'結束日（可留空）':'結束日期';
  slotPicker();refreshPersonOptions();renderRecords();
@@ -6076,7 +6111,7 @@ function editRecord(i){const fields=csvFields($(currentCat).value.split(/\r?\n/)
  const token=currentCat==='history'?fields[3]||'':fields[0]||'';
  const matches=[...rosterPersons('door'),...rosterPersons('officer')].filter(p=>p.name===token);
  $('personPicker').value=matches.length===1?matches[0].id:token;
- if(currentCat==='exempt')$('restrictionType').value=fields[1]||'全面免哨';
+ if(currentCat==='exempt'){const k=fields[1]||'全面免哨',o=parseOnlyKind(k);$('restrictionType').value=o?'限排':k;if(o&&!o.bad)setOnlyFields(o);}
  if(currentCat==='business')$('weight').value=fields[1]||'0.333333';
  if(currentCat==='carry')$('carryNum').value=fields[1]||'0';
  const shift=currentCat==='history'?1:currentCat==='exempt'?2:1;
@@ -6088,6 +6123,9 @@ function deleteRecord(i){let a=$(currentCat).value.split(/\r?\n/);if(i<0||i>=a.l
  invalidateResult();refreshUX();renderRecordEditor();saveAutoNow();
  offerUndo(snapshot,'已刪除 1 筆'+recordDefs[currentCat].title+'紀錄');$('recordStatus').textContent='✅ 已刪除；15 秒內可按下方撤銷。';}
 function resetRecord(){editingLine=null;$('personFilter').value='';$('dateStart').value='';$('dateEnd').value='';$('personPicker').value='';$('carryNum').value='0';$('weight').value='0.333333';renderRecordEditor();}
+function setOnlyFields(o){document.querySelectorAll('#onlyDays input').forEach(b=>b.checked=o.days.includes(Number(b.value)));$('onlyFrom').value=String(o.hours[0]);$('onlyTo').value=String(o.hours[1]);}
+function onlyFieldsKind(){const days=[...document.querySelectorAll('#onlyDays input:checked')].map(b=>Number(b.value)).sort((a,b)=>a-b),from=Number($('onlyFrom').value),to=Number($('onlyTo').value);
+ if(!days.length)return {error:'請勾選可以排的星期。'};if(!(from<to))return {error:'可以排的時段：結束要晚於開始。'};return {kind:onlyKindText({days,hours:[from,to]})};}
 function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];const p=$('personPicker').value;
  if(!p){$('recordStatus').textContent='請先從名冊選人。';return;}
  const s=$('dateStart').value,ed=$('dateEnd').value;
@@ -6097,7 +6135,7 @@ function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];con
  if(def.optional&&Boolean(s)!==Boolean(ed)){$('recordStatus').textContent='長期適用請留空兩個日期；指定期間請填起日與迄日。';return;}
  let f;
  if(def.history)f=[$('historyPool').value,s,$('historySlot').value,p];
- else if(def.type)f=[p,$('restrictionType').value,s,ed];
+ else if(def.type){let k=$('restrictionType').value;if(k==='限排'){const o=onlyFieldsKind();if(o.error){$('recordStatus').textContent=o.error;return;}k=o.kind;}f=[p,k,s,ed];}
  else if(def.weight)f=[p,$('weight').value];
  else if(def.carry)f=[p,$('carryNum').value];
  else if(currentCat==='kitchen')f=[p];
@@ -6812,6 +6850,8 @@ function initUX(){
  for(const id of recordIds)$(id).addEventListener('input',()=>{refreshUX();if(id===currentCat)renderRecords();invalidateResult();});
  $('historyPool').addEventListener('change',()=>{$('personFilter').value='';slotPicker();refreshPersonOptions();});$('personFilter').addEventListener('input',refreshPersonOptions);
  $('recordForm').addEventListener('submit',submitRecord);
+ $('restrictionType').addEventListener('change',()=>$('onlyField').classList.toggle('hidden',$('restrictionType').value!=='限排'));
+ setOnlyFields({days:[],hours:[12,18]});
  $('lookupQuery').addEventListener('input',renderLookupMatches);
  $('personShareCopy').onclick=copyPersonShare;$('personShareSend').onclick=sendPersonShare;$('personShareSend').hidden=!navigator.share;
  $('lookupQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('lookupMatches').querySelector('[data-lookup]');if(b&&$('lookupMatches').querySelectorAll('[data-lookup]').length===1)b.click();}});

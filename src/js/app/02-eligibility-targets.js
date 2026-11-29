@@ -7,6 +7,11 @@ function eventRuleReason(e,t,p){
   if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
   if(rule.slots==='night'&&!night(t))continue;
   if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
+  if(rule.only){
+   const wd='日一二三四五六'.indexOf(weekday(d));
+   if(e.days.includes(wd)&&t.start>=e.hours[0]&&t.start+t.dur<=e.hours[1])continue;
+   return '限排：只排週'+e.days.map(i=>'日一二三四五六'[i]).join('、')+' '+pad(e.hours[0])+'–'+pad(e.hours[1]);
+  }
   if(rule.slots==='noon'&&!noon(t))continue;
   if(rule.slots==='early'&&!(t.start<(t.pool==='door'?8:6)))continue;
   return rule.why;

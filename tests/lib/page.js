@@ -124,7 +124,7 @@ async function dumpSchedule(page) {
         missing: sol.missing,
         tasks: sol.tasks.map(t => ({ key: t.key, day: t.day, num: t.num, start: t.start, end: t.end, dur: t.dur, holiday: !!t.holiday, who: (sol.res.get(t.key) || {}).id || null })),
         people: l.m.staff[pool].map(p => ({ id: p.id, inactiveFrom: p.inactiveFrom ?? null, kitchen: !!p.kitchen,
-          events: p.events.map(e => ({ type: e.type, start: e.start, end: e.end })),
+          events: p.events.map(e => ({ type: e.type, start: e.start, end: e.end, days: e.days, hours: e.hours })),
           history: p.history.map(t => ({ day: t.day, num: t.num, start: t.start, end: t.end, dur: t.dur })) }))
       };
     }

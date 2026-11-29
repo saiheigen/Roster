@@ -26,6 +26,16 @@ let last=null,currentPool='door',missingOnly=false;
 const pad=n=>String(n).padStart(2,'0');
 const dateText=(day)=>new Date(day*86400000).toISOString().slice(0,10);
 const weekday=day=>'日一二三四五六'[new Date(day*86400000).getUTCDay()];
+// 「限排 四六 12-18」→ {days:[4,6],hours:[12,18]}；不是限排或寫不完整回傳 null
+function parseOnlyKind(kind){
+ const m=/^限排\s*(.*)$/.exec(String(kind||'').trim());if(!m)return null;
+ const rest=m[1],h=/(\d{1,2})\s*[-–~～到至:]\s*(\d{1,2})/.exec(rest)||/(\d{2})(\d{2})/.exec(rest);
+ const days=[...new Set([...rest.replace(/[\d\s:：\-–~～到至]/g,'')].map(c=>'日一二三四五六'.indexOf(c==='天'?'日':c)).filter(i=>i>=0))].sort((a,b)=>a-b);
+ if(!h||!days.length)return {bad:true};
+ const from=Number(h[1]),to=Number(h[2]);if(!(from>=0&&to<=24&&from<to))return {bad:true};
+ return {days,hours:[from,to]};
+}
+const onlyKindText=o=>'限排 '+o.days.map(i=>'日一二三四五六'[i]).join('')+' '+pad(o.hours[0])+'-'+pad(o.hours[1]);
 const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText});
 const dateOf=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/86400000);
 const todayMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);};
@@ -175,7 +185,9 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
  }
  for(const row of validLines('exempt')){
   if(skipHeader(row))continue;const p=resolve(row.fields[0],'勤務資格',row.line);if(!p)continue;
-  const kind=String(row.fields[1]||'').trim();let typ='';if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/營站/.test(kind))typ='營站人員';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
+  const kind=String(row.fields[1]||'').trim(),only=parseOnlyKind(kind);let typ='';
+  if(only&&only.bad){errors.push('勤務資格第 '+row.line+' 行限排請寫星期與時段，例如「限排 四六 12-18」：'+kind);continue;}
+  if(only)typ='限排';else if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/營站/.test(kind))typ='營站人員';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
   if(!typ){errors.push('勤務資格第 '+row.line+' 行限制類型無法辨識：'+kind);continue;}
   try{const ma={},mb={},start=parseDate(row.fields[2],month,ma),end=parseDate(row.fields[3],month,mb);
    if((start===null)!==(end===null))throw Error('生效日與結束日請同時填寫，或同時留空表示永久');
@@ -185,7 +197,7 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
      yearSuspectRows.push(['exempt',row.fields.map(x=>String(x||'').trim()).join('\u001f')]);
     }
     else if(start!==null&&dateIsFar(start,end))distantRecords.push(`勤務資格第 ${row.line} 行：${dateText(start)}～${dateText(end)}`);
-    p.events.push({type:typ,start:start??-999999,end:end??999999});
+    p.events.push(only?{type:typ,start:start??-999999,end:end??999999,days:only.days,hours:only.hours}:{type:typ,start:start??-999999,end:end??999999});
   }catch(e){errors.push('勤務資格第 '+row.line+' 行：'+e.message);}
  }
  if(possibleYearTypos.length)warn('DATE_YEAR_SUSPECT',`⚠ 發現 ${possibleYearTypos.length} 筆疑似填成前一年／後一年的紀錄，休假或禁排可能因此失效。請核對：\n${possibleYearTypos.slice(0,6).join('\n')}${possibleYearTypos.length>6?'\n…其餘請到勤務紀錄核對':''}`);

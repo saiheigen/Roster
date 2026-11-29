@@ -7,6 +7,8 @@ function initUX(){
  for(const id of recordIds)$(id).addEventListener('input',()=>{refreshUX();if(id===currentCat)renderRecords();invalidateResult();});
  $('historyPool').addEventListener('change',()=>{$('personFilter').value='';slotPicker();refreshPersonOptions();});$('personFilter').addEventListener('input',refreshPersonOptions);
  $('recordForm').addEventListener('submit',submitRecord);
+ $('restrictionType').addEventListener('change',()=>$('onlyField').classList.toggle('hidden',$('restrictionType').value!=='限排'));
+ setOnlyFields({days:[],hours:[12,18]});
  $('lookupQuery').addEventListener('input',renderLookupMatches);
  $('personShareCopy').onclick=copyPersonShare;$('personShareSend').onclick=sendPersonShare;$('personShareSend').hidden=!navigator.share;
  $('lookupQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('lookupMatches').querySelector('[data-lookup]');if(b&&$('lookupMatches').querySelectorAll('[data-lookup]').length===1)b.click();}});
