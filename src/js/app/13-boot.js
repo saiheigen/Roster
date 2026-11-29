@@ -43,6 +43,8 @@ function initEasyUX(){
    if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const b=$(dx<0?'nextDay':'prevDay');if(b&&!b.disabled)b.click();}},{passive:true});}
  $('assignSave').onclick=applyAssign;$('assignUnlock').onclick=unlockAssignment;$('assignClear').onclick=clearAssignment;
  $('assignCancel').onclick=()=>{$('assignPanel').classList.add('hidden');assignKey=null;};
+ $('assignAll').onchange=showSwapOptions;
+ $('assignPicker').addEventListener('change',()=>{$('assignAll').value='';$('assignSwaps').hidden=true;});
  $('smartRepair').onclick=repairCurrent;$('archiveToggle').onclick=toggleArchive;
 
  $('roInlineDoor').onclick=()=>{inlinePool='door';renderReadonlyInline();};

@@ -4,13 +4,14 @@
 // 用法：node run.js <工作台.html> [--baseline 舊版.html] [--quick]
 //        [--leave 休假.tsv --door 56 --officer 56 [--golden 標準答案.json | --write-golden 標準答案.json]]
 //        [--expect-exact-variants] [--report report.json]
-//        [--only selftest,demo,stress,variants,consistency,update,people,portfolio,settings,burden,equivalence,real]
+//        [--only selftest,demo,stress,variants,consistency,update,people,swap,portfolio,settings,burden,equivalence,real]
 const fs = require('fs');
 const K = require('./lib/page');
 const { verifySchedule, holidayImbalance } = require('./lib/verify');
 const Consistency = require('./lib/consistency');
 const { updateFlow } = require('./lib/update');
 const { peopleFeatures } = require('./lib/people');
+const { swapFlow } = require('./lib/swap');
 
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -164,6 +165,11 @@ async function suiteUpdate() {
 // 給被排的人：個人班表連結與行事曆檔
 async function suitePeople() {
   for (const s of await peopleFeatures(K, target)) record('給被排的人：' + s.name, s.ok, s.detail);
+}
+
+// 指定本班人員 › 全部人員（調班用）與互換
+async function suiteSwap() {
+  for (const s of await swapFlow(K, target)) record('調班：' + s.name, s.ok, s.detail);
 }
 
 // 多個背景引擎同時精算（假裝裝置有 4 核心 → 大門、安官各 2 個引擎）：班表巡檢與驗算都要通過，安官要能證明最優
@@ -349,6 +355,7 @@ async function suiteReal() {
     if (want('consistency')) await suiteConsistency();
     if (want('update')) await suiteUpdate();
     if (want('people')) await suitePeople();
+    if (want('swap')) await suiteSwap();
     if (want('portfolio')) await suitePortfolio();
     if (want('settings')) await suiteSettingsPage();
     if (want('burden')) await suiteBurden();

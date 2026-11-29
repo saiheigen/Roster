@@ -106,3 +106,9 @@ html.mini-mode body{background:var(--duty-board)}
 .mini-pool{margin:14px 0 8px;font-size:16px}
 .mini-day-list .mini-shift{grid-template-columns:5.2em 1fr auto}
 .mini-day-list .mini-time{font-size:18px}
+
+/* 指定本班人員：全部人員與互換選項 */
+.assign-swaps{display:grid;gap:8px;margin:4px 0 12px;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--duty-line,#dde3df)}
+.assign-swaps .help{margin:0}
+.assign-swap-why{margin:0;padding:8px 10px;border-radius:8px;background:var(--duty-amber-soft);color:#6d4300;font-size:14px}
+.assign-swaps .assign-swap{justify-content:flex-start;text-align:left;min-height:46px;white-space:normal}
