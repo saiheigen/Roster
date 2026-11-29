@@ -259,6 +259,7 @@ function gapAnalysis(pool){
  if(pool==='door'){tryRule('shift.door.maxConsecutiveDays',1);tryRule('shift.door.restHours',-2);tryRule('shift.door.dailyMaxShifts',1);tryRule('shift.door.dailyMaxHours',2);tryRule('shift.door.twoDayMaxShifts',1);}
  else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);}
  tryRule('shift.shared.sameSlotWindowDays',-1);
+ if(R.shared.maxConsecutiveNights)tryRule('shift.shared.maxConsecutiveNights',1);
  rules.sort((a,b)=>b.n-a.n);
  return {holes:sol.missing,events:events.slice(0,8),moreEvents:Math.max(0,events.length-8),add1,add2,rules};
 }

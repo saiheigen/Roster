@@ -45,6 +45,8 @@ function solverBuildRequest(m,solutions){
    persons[i].edgeBefore=Array.from({length:span},(_,k)=>occupied.has(m.month.first-1-k));
    persons[i].edgeAfter=Array.from({length:span},(_,k)=>occupied.has(m.month.last+1+k));
   }
+  // 夜哨連續晚數：前後月份已站夜哨的晚
+  people.forEach((p,i)=>{persons[i].nightHist=[...new Set(p.history.filter(night).map(t=>t.start>=22?t.day:t.day-1))];});
   const personById=new Map(people.map((p,i)=>[p.id,i]));
   for(let j=0;j<tasks.length;j++){
    const t=tasks[j];

@@ -1,6 +1,6 @@
 
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
-var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1}};
+var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
 // 一鍵排班（draft）的確定性：求解器的工作量改用「單純形法迭代次數」計算（在求解器回呼時檢查，超過預算就中斷），
 // 不看時鐘，所以同一份資料在快慢不同的裝置上得到相同結果。原本的時間上限放寬 DRAFT_SAFETY 倍，只當安全網；
@@ -43,6 +43,38 @@ function useDraftLimits(highs,draft){
 function workLimitError(){const e=Error('一鍵排班運算量已達上限');e.workLimit=true;return e;}
 function stayRepeat(gap){const w=__shiftRules.shared.sundayStayGapWeeks;return gap>0&&gap%7===0&&gap<=7*w;}
 function doorDayCap(){const D=__shiftRules.door;return Math.min(D.dailyMaxShifts,Math.floor(D.dailyMaxHours/2));}
+// 夜哨連續晚數：夜哨（22–06）歸到它開始的那一晚（22–24 算當天，00–06 算前一天）。person.nightHist＝前後月份已站夜哨的晚（絕對日數）。
+function nightOf(t){return t.start>=22?t.day:t.day-1;}
+function nightLimit(){return (__shiftRules.shared&&__shiftRules.shared.maxConsecutiveNights)||0;}
+// 模型用：entries＝[[晚, 變數],…]。任意連續 K+1 晚中有夜哨的晚數 ≤ K。同一晚有多個變數時加一個「這晚有站」的 0/1 變數。
+function nightWindows(entries,hist,add,declare,prefix){
+ const K=nightLimit();if(!K||!entries.length)return;
+ const by=new Map();for(const [n,v] of entries){if(!by.has(n))by.set(n,[]);by.get(n).push(v);}
+ const H=new Set(hist||[]),flag=new Map();
+ for(const [n,vs] of by){
+  if(H.has(n))continue;
+  if(vs.length===1){flag.set(n,vs[0]);continue;}
+  const g=prefix+'_'+(n<0?'m'+(-n):n);declare(g);flag.set(n,g);for(const v of vs)add(g+' - '+v+' >= 0');
+ }
+ const ns=[...by.keys()],lo=Math.min(...ns)-K,hi=Math.max(...ns);
+ for(let s=lo;s<=hi;s++){
+  const vars=[];let used=0;
+  for(let n=s;n<=s+K;n++){if(H.has(n))used++;else if(flag.has(n))vars.push(flag.get(n));}
+  if(vars.length&&vars.length>K-used)add(vars.join(' + ')+' <= '+Math.max(0,K-used));
+ }
+}
+// 啟發式互換用：nights＝此人目前各晚的夜哨數（Map，含前後月份），檢查拿掉 from、加上 to 之後是否超過
+function nightMoveOk(nights,from,to){
+ const K=nightLimit();if(!K||!to||!to.night)return true;
+ const drop=from&&from.night?nightOf(from):null,on=n=>(nights.get(n)||0)-(n===drop?1:0)>0,n=nightOf(to);
+ let a=0,b=0;while(on(n-1-a))a++;while(on(n+1+b))b++;
+ return a+b+1<=K;
+}
+function nightCounts(person,tasks,assigned){
+ const m=new Map();for(const n of person.nightHist||[])m.set(n,(m.get(n)||0)+1);
+ for(const j of assigned)if(tasks[j].night){const n=nightOf(tasks[j]);m.set(n,(m.get(n)||0)+1);}
+ return m;
+}
 function edgeHistory(person,days){
  const h=new Map();
  if(person.edgeBefore){person.edgeBefore.forEach((v,i)=>h.set(-1-i,v?1:0));person.edgeAfter.forEach((v,i)=>h.set(days+i,v?1:0));return h;}

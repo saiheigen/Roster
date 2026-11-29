@@ -44,7 +44,7 @@ function solveZero(highs,src,precision=false,bandPlan=null){
   }
   const weeks=Array.from({length:staff},()=>Array.from({length:days},()=>[]));
   for(let p=0;p<staff;p++){
-   const dayItems=Array.from({length:days},()=>[]),work=[],seenSlots=new Set(),personBands={night:[],noon:[],day:[]},byNum=new Map();
+   const dayItems=Array.from({length:days},()=>[]),work=[],seenSlots=new Set(),personBands={night:[],noon:[],day:[]},byNum=new Map(),nightEntries=[];
    for(let d=0;d<days;d++){
     const slots=[];
     for(let j=12*d;j<12*d+12;j++)if(allowed[p].has(j))slots.push(j);
@@ -82,6 +82,7 @@ function solveZero(highs,src,precision=false,bandPlan=null){
      const name=x(p,j);
      if(bandPlan){if(!byNum.has(tasks[j].num))byNum.set(tasks[j].num,[]);byNum.get(tasks[j].num).push(name);}
      binary.push(name);shifts.push(name);bySlot[j].push(name);
+     if(tasks[j].night)nightEntries.push([nightOf(tasks[j]),name]);
      if(tasks[j].stay)weeks[p][d].push(name);
      if(!joint&&!bandPlan&&baseline[j]!==p)cost.push(name);
      for(let k=12*(d-1);d>0 && k<12*d;k++)if(seenSlots.has(k) &&
@@ -114,6 +115,7 @@ function solveZero(highs,src,precision=false,bandPlan=null){
      if(vars.length>limit)rules.push(sum(vars)+' <= '+limit);
     }
    }
+   if(!daily)nightWindows(nightEntries,people[p].nightHist,row=>rules.push(row),g=>binary.push(g),'nf'+p);
    if(minimum)doorLoadWindows(dayItems,people[p].edgeShifts||[0,0],row=>rules.push(row));
    if(!minimum&&(daily||joint)&&work.length){
     if(precision)rules.push(sum(work)+' = '+people[p].goal);

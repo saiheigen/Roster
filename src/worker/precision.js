@@ -33,7 +33,7 @@ function improveDoorTimes(src,initial){
  function canMove(p,from,to){
   if(!allowed[p].has(to))return false;
   for(const k of own[p])if(k!==from&&incompatibleDoorSlots(src.tasks[k],src.tasks[to]))return false;
-  return true;
+  return nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]);
  }
  let previous=doorObjectives(src,a)[4],changed=true;
  while(changed){
@@ -64,7 +64,7 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
  const fairVars=[],lockTerms=[];
  for(let p=0;p<people.length;p++){
   const person=people[p],restrict=src.dayRestriction&&src.dayRestriction.get(p),allow=new Set(restrict?person.allowed.filter(j=>restrict.has(Math.floor(j/12))):person.allowed),dayFlags=new Map(),stayFlags=new Map(),slots=[],names=[];
-  const dayItems=Array.from({length:days},()=>[]),perNum=new Map(),night=[],noon=[],hol=[],ptTerms=[];
+  const dayItems=Array.from({length:days},()=>[]),perNum=new Map(),night=[],noon=[],hol=[],ptTerms=[],nightEntries=[];
   for(let d=0;d<days;d++){
    const items=dayItems[d],stays=[];
    for(let j=d*12;j<(d+1)*12;j++){
@@ -72,7 +72,7 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
     const v='x'+p+'_'+j,t=tasks[j];binary.push(v);xs[j].push([p,v]);items.push(v);names.push(v);
     slots.push({t,v,start:24*d+t.start});
     if(t.stay)stays.push(v);
-    if(t.night)night.push(v);
+    if(t.night){night.push(v);nightEntries.push([nightOf(t),v]);}
     if(t.noon)noon.push(v);
     if(t.holiday)hol.push(v);
     if(src.points)ptTerms.push([src.points[j],v]);
@@ -112,6 +112,7 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
    for(let k=i+1;k<list.length&&list[k].d<=list[i].d+__shiftRules.shared.sameSlotWindowDays;k++)clique.push(list[k].v);
    if(clique.length>1)rows.push(sum(clique)+' <= 1');
   }
+  nightWindows(nightEntries,person.nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
   if(stage<2)continue;
   const c=count('c'+p,names),goal=person.goal;
   if(fixedGoals)bounds.push(c+' = '+goal);
@@ -290,7 +291,9 @@ function searchDoorTimes(src,initial,floor,onBest){
  for(let pass=0;pass<60&&Date.now()<deadline&&bestScore>floor+1e-9;pass++){
   const a=best.slice(),stats=people.map(()=>({count:0,n:0,m:0,slots:new Int16Array(13),cost:0,days:new Int8Array(days+2*OFF)}));
   for(const [p,w] of stats.entries())for(const [d,v] of edgeHistory(people[p],days))if(d+OFF>=0&&d+OFF<days+2*OFF)w.days[d+OFF]=v;
-  a.forEach((p,j)=>{if(p>=0){stats[p].count++;stats[p].days[dayOf[j]+OFF]++;shift(stats[p],tasks[j],1);}});
+  stats.forEach((w,p)=>{w.nights=nightCounts(people[p],tasks,[]);});
+  const night=(w,t,sign)=>{if(t.night){const n=nightOf(t);w.nights.set(n,(w.nights.get(n)||0)+sign);}};
+  a.forEach((p,j)=>{if(p>=0){stats[p].count++;stats[p].days[dayOf[j]+OFF]++;shift(stats[p],tasks[j],1);night(stats[p],tasks[j],1);}});
   for(const w of stats)w.cost=cost(w);
   let value=Math.round(bestScore*den),changed=false;
   const iterations=Math.max(40000,swaps.length*60);
@@ -311,11 +314,13 @@ function searchDoorTimes(src,initial,floor,onBest){
    if(clashes[k].some(u=>u!==j&&a[u]===p)||clashes[j].some(u=>u!==k&&a[u]===q))continue;
    const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
    if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
+   if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
    shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
    const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
    const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
    if(delta<=0||rand()<Math.exp(-delta/(den*temp))){
     a[j]=q;a[k]=p;u.cost=cu;v.cost=cv;value+=delta;
+    night(u,tj,-1);night(u,tk,1);night(v,tk,-1);night(v,tj,1);
     if(d!==e){u.days[d+OFF]--;u.days[e+OFF]++;v.days[e+OFF]--;v.days[d+OFF]++;}
     if(value/den<bestScore){
      bestScore=value/den;best=a.slice();changed=true;
@@ -393,6 +398,14 @@ function officerRunsOk(f,a,p){
  let run=0;for(let d=-K-1;d<=f.days+K;d++){run=on.has(d)?run+1:0;if(run>K)return false;}
  return true;
 }
+// 某人在指派 a 之下夜哨是否連續太多晚（含前後月份；只看包含本月班次的連續段）
+function officerNightsOk(f,a,p){
+ const K=nightLimit();if(!K)return true;
+ const mine=[];a.forEach((x,j)=>{if(x===p&&f.tasks[j].night)mine.push(j);});
+ const m=nightCounts(f.people[p],f.tasks,mine);
+ for(const j of mine){const n=nightOf(f.tasks[j]);let l=0,r=0;while(m.get(n-1-l))l++;while(m.get(n+1+r))r++;if(l+r+1>K)return false;}
+ return true;
+}
 function officerLP(){
  const rows=[],bounds=['zero = 0'],binary=[],cost=[];
  const sum=a=>a.length?a.join(' + '):'zero';
@@ -448,7 +461,7 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
   }
  }
  for(let p=0;p<people.length;p++){
-  const work=[],night=[],noon=[],day=[],eve=[],hol=[],ptTerms=[],dayTasks=new Map(),byDay=new Map(),byNumber=new Map(),bySunday=new Map(),bandVars=new Map();
+  const work=[],night=[],noon=[],day=[],eve=[],hol=[],ptTerms=[],dayTasks=new Map(),byDay=new Map(),byNumber=new Map(),bySunday=new Map(),bandVars=new Map(),nightEntries=[];
   for(const j of allowed[p]){
    if(choices&&!choices(j,p))continue;
    const t=tasks[j],d=t.day-first,k=band(t),key=d+'_'+k;
@@ -460,7 +473,7 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
     if(t.holiday)hol.push(x);
     if(f.src.points&&!categoryOnly)ptTerms.push([f.src.points[j],x]);
     if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(x);
-    if(!categoryOnly){if(!dayTasks.has(d))dayTasks.set(d,[]);dayTasks.get(d).push([t,x]);}
+    if(!categoryOnly){if(!dayTasks.has(d))dayTasks.set(d,[]);dayTasks.get(d).push([t,x]);if(t.night)nightEntries.push([nightOf(t),x]);}
     if(!categoryOnly||k!==0){
      if(!byNumber.has(t.num))byNumber.set(t.num,new Map());
      byNumber.get(t.num).set(d,[x]);
@@ -484,6 +497,7 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
     for(const [t1,x1] of list)for(const [t2,x2] of next)if(24+t2.start-t1.end<RO)rows.push(x1+' + '+x2+' <= 1');}
   }
   for(const m of byNumber.values())offDay(m,__shiftRules.shared.sameSlotWindowDays+1);
+  if(!categoryOnly)nightWindows(nightEntries,people[p].nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
   for(const [d,v] of bySunday)for(let gapW=1;gapW<=__shiftRules.shared.sundayStayGapWeeks;gapW++)if(bySunday.has(d-7*gapW))rows.push(bySunday.get(d-7*gapW)+' + '+v+' <= 1');
   if(stage===0)continue;
   const w=people[p],c=total('c'+p,work);
@@ -661,6 +675,7 @@ function officerTimes(f,initial,accept){
    if(clash[j].some(i=>i!==k&&a[i]===q)||clash[k].some(i=>i!==j&&a[i]===p))continue;
    a[j]=q;a[k]=p;
    if(tasks[j].day!==tasks[k].day&&(!officerRunsOk(f,a,p)||!officerRunsOk(f,a,q))){a[j]=p;a[k]=q;continue;}
+   if(!officerNightsOk(f,a,p)||!officerNightsOk(f,a,q)){a[j]=p;a[k]=q;continue;}
    const s=scores(a);
    if(s[2]<best[2]){best=s;changed=true;}else{a[j]=p;a[k]=q;}
   }

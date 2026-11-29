@@ -36,7 +36,7 @@ function parseOnlyKind(kind){
  return {days,hours:[from,to]};
 }
 const onlyKindText=o=>'限排 '+o.days.map(i=>'日一二三四五六'[i]).join('')+' '+pad(o.hours[0])+'-'+pad(o.hours[1]);
-const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText,forced:()=>forcedShifts});
+const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText,forced:()=>forcedShifts,nightLimit:()=>nightRuleLimit()});
 const dateOf=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/86400000);
 const todayMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);};
 const monthVal=()=>{let m=$('month').value;if(!/^\d{4}-\d\d$/.test(m))throw Error('請先選擇正確月份');let [y,mo]=m.split('-').map(Number);if(mo<1||mo>12)throw Error('月份無效');return {y,m:mo,first:dateOf(y,mo,1),last:dateOf(y,mo+1,0),days:new Date(Date.UTC(y,mo,0)).getUTCDate()};};

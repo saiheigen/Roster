@@ -48,6 +48,13 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
    if(!(a.end+D.restHours<=t.start||t.end+D.restHours<=a.start))return '大門同日勤務間隔不足'+guardNumeral(D.restHours)+'小時';
   }
  }
+ // 夜哨連續晚數：22–24 算當晚、00–06 算前一晚（例：1 日 02–04、1 日 22–24、3 日 00–02 是連續三晚）
+ const KN=nightRuleLimit();
+ if(KN&&night(t)){
+  const nightNo=u=>u.start>=22?u.day:u.day-1,mine=new Set(own.filter(night).map(nightNo)),n=nightNo(t);
+  let before=0,after=0;while(mine.has(n-1-before))before++;while(mine.has(n+1+after))after++;
+  if(before+after+1>KN)return '夜哨不可連續'+guardNumeral(KN+1)+'晚';
+ }
  if(t.pool==='door'&&sameDay+1+Math.max(prev,next)>D.twoDayMaxShifts)return '大門相鄰兩日合計最多'+guardNumeral(D.twoDayMaxShifts)+'班';
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
@@ -73,6 +80,9 @@ function forcedPartners(p,t,own,forced=forcedShifts){
  for(const k of [...set].reverse()){set.delete(k);if(bad(set))set.add(k);}
  return [...set];
 }
+// 封存月份若是在加入「夜哨連續晚數」規則前排的，檢視時不套用這條（不影響之後的排班）
+let legacyNightRules=false;
+function nightRuleLimit(){return legacyNightRules?0:(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);}
 function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
 function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
 function calcGoals(m,pool,staticOpts){

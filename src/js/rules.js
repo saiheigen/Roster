@@ -39,7 +39,8 @@ const GUARD_SHIFT_RULES=({
  }),
  shared:({
   sameSlotWindowDays:2, // 幾天內不可重複同一時段
-  sundayStayGapWeeks:1  // 星期日留守後幾週內不可再留守（1＝不可連續兩週）
+  sundayStayGapWeeks:1, // 星期日留守後幾週內不可再留守（1＝不可連續兩週）
+  maxConsecutiveNights:2 // 夜哨（22–06）最多連續幾晚（2＝不可連續三晚；0＝不限制）。22–24 算當晚，00–06 算前一晚
  })
 });
 // 離線精算引擎（HiGHS）直接讀取上表，數值改變時模型與最優證明跟著改變。
@@ -70,6 +71,7 @@ const GUARD_RULE_FIELDS=[
  ['shift.officer.restHours','安官跨日兩班至少休息','小時',0,20,1],
  ['shift.shared.sameSlotWindowDays','同一時段幾天內不重複','天',1,7,1],
  ['shift.shared.sundayStayGapWeeks','星期日留守後幾週內不再留守','週',0,4,1],
+ ['shift.shared.maxConsecutiveNights','夜哨（22–06）最多連續','晚（0＝不限制）',0,7,1],
  ['fairness.monthlyCapRatio','每人每月上限＝可排人員平均的','倍（0＝不設上限）',0,5,0.1],
  ['fairness.monthlyCapFixed.door','大門固定上限（留空＝依倍數）','班',1,62,1,true],
  ['fairness.monthlyCapFixed.officer','安官固定上限（留空＝依倍數）','班',1,62,1,true],

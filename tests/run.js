@@ -52,7 +52,9 @@ const VARIANTS = {
   '安官隔3天': [['minGapDays:1,', 'minGapDays:3,']],
   '安官最多連站1天': [['maxConsecutiveDays:2, // 安官', 'maxConsecutiveDays:1, // 安官']],
   '安官休息10小時': [['restHours:6           // 安官', 'restHours:10          // 安官']],
-  '留守隔2週': [['sundayStayGapWeeks:1 ', 'sundayStayGapWeeks:2 ']],
+  '留守隔2週': [['sundayStayGapWeeks:1,', 'sundayStayGapWeeks:2,']],
+  '夜哨最多連續1晚': [['maxConsecutiveNights:2', 'maxConsecutiveNights:1']],
+  '夜哨不限連續晚數': [['maxConsecutiveNights:2', 'maxConsecutiveNights:0']],
   '同日最多2班': [['dailyMaxShifts:3,', 'dailyMaxShifts:2,'], ['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']]
 };
 

@@ -82,6 +82,18 @@ function verifySchedule(dump) {
         if (gap > 0 && gap % 7 === 0 && gap <= 7 * S.sundayStayGapWeeks && isSundayStay(t) && isSundayStay(u))
           add(pool + ':sunday-stay', `${who} ${t.day}/${u.day}`);
       }
+      // 夜哨連續晚數（第三套寫法）：每一晚＝當天 22 時到隔天 06 時，夜哨歸到它開始的那一晚
+      const KN = S.maxConsecutiveNights || 0;
+      if (KN) {
+        const nightStart = t => (t.start >= 22 ? t.day : t.day - 1);
+        const nightsOn = new Set(list.filter(isNight).map(nightStart));
+        for (const n of [...nightsOn].sort((a, b) => a - b)) {
+          if (nightsOn.has(n - 1)) continue;
+          let len = 1; while (nightsOn.has(n + len)) len++;
+          const touches = list.some(t => !t.hist && isNight(t) && nightStart(t) >= n && nightStart(t) < n + len);
+          if (len > KN && touches) add(pool + ':consecutive-nights', `${who} night ${n} x${len}`);
+        }
+      }
       for (const [day, g] of byDay) {
         const touchesMonth = g.some(t => !t.hist) || (byDay.get(day + 1) || []).some(t => !t.hist);
         if (!touchesMonth) continue;

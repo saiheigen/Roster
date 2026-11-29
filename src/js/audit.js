@@ -1,7 +1,7 @@
 
 'use strict';
 // v6.8.1 · 唯讀檢查器的依賴由工作台傳入；兩套檢查各自判斷結果。
-function createScheduleAudit({slots, weekday, dateText, forced}){
+function createScheduleAudit({slots, weekday, dateText, forced, nightLimit}){
 // v6.1: independent output-only audit. It never chooses a candidate or changes assignments.
 // The checks below are intentionally written separately from staticReason()/conflict().
 function independentScheduleAudit(model,solutions,pins={},previousSundayRule=false,previousTwoDayRule=false){
@@ -76,6 +76,18 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(group.length>RD.dailyMaxShifts)add(dateText(day)+' '+p.id+' 大門同日超過'+RD.dailyMaxShifts+'班');
      const ordered=group.slice().sort((a,b)=>a.start-b.start);
      for(let k=1;k<ordered.length;k++)if(ordered[k].start-ordered[k-1].end<RD.restHours)add(dateText(day)+' '+p.id+' 兩班休息少於'+RD.restHours+'小時');
+    }
+   }
+   // 夜哨連續晚數：把夜哨換算成「第幾晚」（22 時起算當晚，06 時前算前一晚），找連續的晚
+   const maxNights=typeof nightLimit==='function'?nightLimit():(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);
+   if(maxNights){
+    const nights=new Map();
+    for(const t of all)if(t.start>=22||t.start<6){const n=t.start>=22?t.day:t.day-1;if(!nights.has(n))nights.set(n,[]);nights.get(n).push(t);}
+    for(const n of nights.keys()){
+     if(nights.has(n-1))continue;
+     let end=n;while(nights.has(end+1))end++;
+     const run=[];for(let k=n;k<=end;k++)run.push(...nights.get(k));
+     if(end-n+1>maxNights&&run.some(t=>!t.hist))add(dateText(n)+' '+p.id+' 夜哨連續'+guardNumeral(end-n+1)+'晚');
     }
    }
    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){

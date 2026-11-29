@@ -501,6 +501,15 @@ function runRuleSelfTests(){
  c('離單位前一日不因停用禁排',!staticReason(retired,t(d-1,6)));
  c('缺少停用設定仍可正常判定',!staticReason(mk(),t(d,6)));
  c('日期校驗不接受不存在的日期',dateDisplaySafe('2026-02-30')!=='2026-02-30');
+ {// 夜哨連續晚數：1 日 02–04（前一晚）、1 日 22–24（當晚）、3 日 00–02（2 日那晚）＝連續三晚
+  const KN=GUARD_SHIFT_RULES.shared.maxConsecutiveNights,w=mk(),o=mk('officer');
+  if(KN===2){
+   c('大門夜哨不可連續三晚（日期不連續也算）',conflict(w,t(d+2,2),new Map([[w.key,[t(d,3),t(d,1)]]]))==='夜哨不可連續三晚');
+   c('大門夜哨中間隔一晚可排',!conflict(w,t(d+3,2),new Map([[w.key,[t(d,3),t(d,1)]]])));
+   c('安官夜哨不可連續三晚',conflict(o,t(d+3,2,'officer'),new Map([[o.key,[t(d,1,'officer'),t(d+2,3,'officer')]]]))==='夜哨不可連續三晚');
+   c('夜哨連續晚數含上月班次',conflict(w,t(d+2,2),new Map([[w.key,[{...t(d,3),hist:true},{...t(d,1),hist:true}]]]))==='夜哨不可連續三晚');
+  }
+ }
  {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
   const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
   const forced={[X.key]:{id:w.id,partners:[Y.key]}};
