@@ -112,3 +112,10 @@ html.mini-mode body{background:var(--duty-board)}
 .assign-swaps .help{margin:0}
 .assign-swap-why{margin:0;padding:8px 10px;border-radius:8px;background:var(--duty-amber-soft);color:#6d4300;font-size:14px}
 .assign-swaps .assign-swap{justify-content:flex-start;text-align:left;min-height:46px;white-space:normal}
+
+/* 例外補人：班卡琥珀色左框＋標籤；指定面板內的例外區塊 */
+.shift-card.forced{border-color:#d9b25f!important;background:#fffaf0}
+.forced-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fbefd5;color:#8a5a00;font-size:12px;font-weight:700;vertical-align:middle}
+.assign-force,.assign-forced{margin-top:12px;padding:12px;border:1px solid #e5c98f;border-radius:10px;background:#fffaf0}
+.assign-force h4{margin:0 0 6px;font-size:15px;color:#7a4f00}
+.assign-forced p{margin:0 0 8px}

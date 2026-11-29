@@ -4,7 +4,7 @@
 // 用法：node run.js <工作台.html> [--baseline 舊版.html] [--quick]
 //        [--leave 休假.tsv --door 56 --officer 56 [--golden 標準答案.json | --write-golden 標準答案.json]]
 //        [--expect-exact-variants] [--report report.json]
-//        [--only selftest,demo,stress,variants,consistency,update,people,swap,portfolio,settings,burden,equivalence,real]
+//        [--only selftest,demo,stress,variants,consistency,update,people,swap,forced,portfolio,settings,burden,equivalence,real]
 const fs = require('fs');
 const K = require('./lib/page');
 const { verifySchedule, holidayImbalance } = require('./lib/verify');
@@ -12,6 +12,7 @@ const Consistency = require('./lib/consistency');
 const { updateFlow } = require('./lib/update');
 const { peopleFeatures } = require('./lib/people');
 const { swapFlow } = require('./lib/swap');
+const { forcedFlow } = require('./lib/forced');
 
 const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -140,6 +141,18 @@ async function suiteConsistency() {
       if (data === '範例名冊') await K.loadDemo(page);
       else await Consistency.loadEventRich(page, K, syntheticLeave);
       await K.schedule(page);
+      // 吃緊名冊另外登記幾筆例外補人，確認三套判定都只豁免核准的配對
+      let forcedNote = '';
+      if (data !== '範例名冊') {
+        const made = await Consistency.injectForced(page, { count: 6, seed: 7 + name.length });
+        forcedNote = `（含例外補人 ${made} 班）`;
+        if (name === '預設') {
+          const d0 = await K.dumpSchedule(page), v0 = verifySchedule(d0);
+          const main0 = await page.evaluate(() => ['door', 'officer'].reduce((n, p) => n + window.__kit.last.solutions[p].issues.length, 0));
+          record('例外補人：登記後三套判定都認為合規', made > 0 && v0.length === 0 && d0.audit.length === 0 && main0 === 0,
+            `例外 ${made} 班；排班判定 ${main0}、巡檢 ${d0.audit.length}、驗算 ${v0.length}${v0[0] ? '；' + JSON.stringify(v0[0]) : d0.audit[0] ? '；' + d0.audit[0] : ''}`);
+        }
+      }
       if (name === '預設') {
         const ev = await Consistency.compareEvents(page, K.dumpSchedule);
         const eg = ev.diffs[0] ? '；例：' + JSON.stringify(ev.diffs[0]).slice(0, 300) : '';
@@ -147,7 +160,7 @@ async function suiteConsistency() {
       }
       const r = await Consistency.compare(page, K.dumpSchedule, { trials, seed: 1 + name.length * 31 + data.length });
       const sample = r.diffs[0] ? '；例：' + JSON.stringify(r.diffs[0]).slice(0, 400) : '';
-      record(`三套規則一致：${name}／${data}`, r.diffs.length === 0 && errors.length === 0,
+      record(`三套規則一致：${name}／${data}${forcedNote}`, r.diffs.length === 0 && errors.length === 0,
         `${r.trials} 份改壞的班表，有違規 ${r.flagged} 份次，判定不一致 ${r.diffs.length}${sample}`);
       await page.close();
     }
@@ -170,6 +183,11 @@ async function suitePeople() {
 // 指定本班人員 › 全部人員（調班用）與互換
 async function suiteSwap() {
   for (const s of await swapFlow(K, target)) record('調班：' + s.name, s.ok, s.detail);
+}
+
+// 例外補人（經核准）
+async function suiteForced() {
+  for (const s of await forcedFlow(K, target)) record('例外補人：' + s.name, s.ok, s.detail);
 }
 
 // 多個背景引擎同時精算（假裝裝置有 4 核心 → 大門、安官各 2 個引擎）：班表巡檢與驗算都要通過，安官要能證明最優
@@ -356,6 +374,7 @@ async function suiteReal() {
     if (want('update')) await suiteUpdate();
     if (want('people')) await suitePeople();
     if (want('swap')) await suiteSwap();
+    if (want('forced')) await suiteForced();
     if (want('portfolio')) await suitePortfolio();
     if (want('settings')) await suiteSettingsPage();
     if (want('burden')) await suiteBurden();

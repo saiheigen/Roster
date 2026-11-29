@@ -18,10 +18,15 @@ function showIndependentAudit(){
  if(issues.length)$('uxDiagnostics').open=true;
  box.className='message '+(issues.length?'alert':'safe');
  box.textContent=issues.length?`⚠ 發現 ${issues.length} 項需要處理：\n`+issues.slice(0,12).map(s=>'• '+s).join('\n')+(issues.length>12?'\n…其餘請另外檢查':''):
- '✅ 獨立巡檢未發現已實作規則、班數統計或固定班次的不一致。\n⚠ 請核對實際業參紀錄、跨月補償與單位規則。';
+ '✅ 獨立巡檢未發現已實作規則、班數統計或固定班次的不一致。'+forcedSummary()+'\n⚠ 請核對實際業參紀錄、跨月補償與單位規則。';
  return {issues};
 }
 
+function forcedSummary(){
+ if(!last)return '';const rows=[];
+ for(const pool of ['door','officer']){const sol=last.solutions[pool];for(const t of sol.tasks)if(forcedHeld(sol,t.key)){const f=forcedShifts[t.key];rows.push(`• ${dateText(t.day).slice(5)} ${names[pool]} ${fmt(t)} ${sol.res.get(t.key).name}：${f.rule}（核准：${f.by}；${f.reason}）`);}}
+ return rows.length?`\n另有 ${rows.length} 班經核准的例外補人（不算違規）：\n`+rows.join('\n'):'';
+}
 function recalcAudit(){if(last?.solutions?.door&&last?.solutions?.officer)last.auditIssues=independentScheduleAudit(last.m,last.solutions,pinnedShifts);}
 function verifyOptimization(m,solutions,pins,priorMissing=null){
  const issues=independentScheduleAudit(m,solutions,pins);
@@ -117,6 +122,7 @@ function repairCurrent(){
  if(!allowFreshEdit())return;
  if(!last){showStep('home');return;}
  if(loadedSig&&loadedSig!==currentInputSig()){$('repairStatus').textContent='⚠ 資料已異動，請先重新排班。';return;}
+ if(!forcedGuard())return;
  const generation=++repairGeneration,reference=last,startingMonth=activeMonth,startingSig=currentInputSig(),startingPins=textSig(pinnedShifts);
  repairBusy=true;$('repairStatus').textContent='正在搜尋合法補班、公平與作息最佳化…';
  $('smartRepair').disabled=true;
@@ -162,8 +168,8 @@ function clearAssignment(){if(!$('assignOperator').value.trim()){$('assignInfo')
  if(!last||!assignKey)return;
  const pool=assignKey.split(':')[0],sol=last.solutions[pool];
  const prior=sol.res.get(assignKey),oldPin=pinnedShifts[assignKey],wasPinned=Object.prototype.hasOwnProperty.call(pinnedShifts,assignKey);
- sol.res.set(assignKey,null);delete pinnedShifts[assignKey];recountSolution(sol,pool);
- try{verifyOptimization(last.m,last.solutions,pinnedShifts);}catch(e){sol.res.set(assignKey,prior);if(wasPinned)pinnedShifts[assignKey]=oldPin;recountSolution(sol,pool);$('repairStatus').textContent='⚠ 清空失敗，原班表已保留：'+e.message;return;}
+ const oldForced={...forcedShifts};sol.res.set(assignKey,null);delete pinnedShifts[assignKey];pruneForced(sol);recountSolution(sol,pool);
+ try{verifyOptimization(last.m,last.solutions,pinnedShifts);}catch(e){sol.res.set(assignKey,prior);if(wasPinned)pinnedShifts[assignKey]=oldPin;forcedShifts=oldForced;recountSolution(sol,pool);$('repairStatus').textContent='⚠ 清空失敗，原班表已保留：'+e.message;return;}
  appendChangeLog('人工清空班次',[{pool,day:sol.tasks.find(t=>t.key===assignKey)?.day,num:sol.tasks.find(t=>t.key===assignKey)?.num,before:prior?.id||null,after:null}],{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim()});
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();saveAutoNow();
  $('repairStatus').textContent='已清空此班，並留下本機操作紀錄。';

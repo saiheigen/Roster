@@ -48,7 +48,8 @@ async function mutateInPage(page, { trials, seed }) {
         for (const t of sol.tasks) { const p = sol.res.get(t.key); if (p) own.get(p.key).push(t); else missing++; }
         for (const t of sol.tasks) {
           const p = sol.res.get(t.key); if (!p || bad.has(p.id)) continue;
-          if (K.staticReason(p, t) || K.conflict(p, t, new Map([[p.key, own.get(p.key).filter(x => x !== t)]]))) bad.add(p.id);
+          const others = own.get(p.key).filter(x => x !== t);
+          if (K.staticReason(p, t) || (K.shiftConflict ? K.shiftConflict(p, t, others) : K.conflict(p, t, new Map([[p.key, others]])))) bad.add(p.id);
         }
         // 讓巡檢的「班數統計、缺班數」比對通過（這兩項不是本測試要比的規則）
         sol.missing = missing;
@@ -69,6 +70,30 @@ async function mutateInPage(page, { trials, seed }) {
     }
     return out;
   }, { trials, seed });
+}
+
+// 例外補人：在合法班表上挑幾班，改給「個人資格可以、但和自己其他班衝突」的人，並登記為核准例外（含核准配對）。
+// 之後的隨機改壞照常進行，三套判定都必須以同樣方式豁免核准的配對、照常抓其他違規。
+async function injectForced(page, { count = 6, seed = 7 } = {}) {
+  return page.evaluate(({ count, seed }) => {
+    const K = window.__kit, last = K.last, m = last.m;
+    if (!K.setForced) return 0;
+    let n = seed >>> 0; const r = () => { n = (Math.imul(1664525, n) + 1013904223) >>> 0; return n / 4294967296; };
+    const forced = {}; let made = 0;
+    for (let tries = 0; tries < 4000 && made < count; tries++) {
+      const pool = r() < 0.5 ? 'door' : 'officer', sol = last.solutions[pool], t = sol.tasks[Math.floor(r() * sol.tasks.length)];
+      if (forced[t.key]) continue;
+      const p = m.staff[pool][Math.floor(r() * m.staff[pool].length)];
+      if (sol.res.get(t.key) === p || K.staticReason(p, t)) continue;
+      const own = [...p.history, ...sol.tasks.filter(u => u.key !== t.key && sol.res.get(u.key) === p)];
+      if (!K.conflict(p, t, new Map([[p.key, own]]))) continue;
+      forced[t.key] = { id: p.id, partners: K.forcedPartners(p, t, own) };
+      sol.res.set(t.key, p); made++;
+    }
+    K.setForced(forced);
+    for (const pool of ['door', 'officer']) K.recount(last.solutions[pool], pool);
+    return made;
+  }, { count, seed });
 }
 
 // 用 page.js 的 dumpSchedule() 取得人員、規則、班次定義，再把每一輪的指派換進去給 verify.js
@@ -156,4 +181,4 @@ async function compareEvents(page, dumpSchedule) {
   return { pairs, blocked, diffs };
 }
 
-module.exports = { compare, compareEvents, loadEventRich };
+module.exports = { compare, compareEvents, loadEventRich, injectForced };

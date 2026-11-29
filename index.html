@@ -12,7 +12,7 @@
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="哨務工作台" name="apple-mobile-web-app-title"/>
-<title>哨務工作台 v10.11｜離線整合版</title>
+<title>哨務工作台 v10.12｜離線整合版</title>
 <style>
 :root{font-synthesis:none}
 *{box-sizing:border-box}
@@ -899,6 +899,13 @@ html.mini-mode body{background:var(--duty-board)}
 .assign-swap-why{margin:0;padding:8px 10px;border-radius:8px;background:var(--duty-amber-soft);color:#6d4300;font-size:14px}
 .assign-swaps .assign-swap{justify-content:flex-start;text-align:left;min-height:46px;white-space:normal}
 
+/* 例外補人：班卡琥珀色左框＋標籤；指定面板內的例外區塊 */
+.shift-card.forced{border-color:#d9b25f!important;background:#fffaf0}
+.forced-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fbefd5;color:#8a5a00;font-size:12px;font-weight:700;vertical-align:middle}
+.assign-force,.assign-forced{margin-top:12px;padding:12px;border:1px solid #e5c98f;border-radius:10px;background:#fffaf0}
+.assign-force h4{margin:0 0 6px;font-size:15px;color:#7a4f00}
+.assign-forced p{margin:0 0 8px}
+
 </style></head>
 <body><script>
 // 解壓縮（RFC 1951 raw deflate），不依賴瀏覽器的 DecompressionStream，舊版 iPhone 也能打開班表連結。
@@ -1199,7 +1206,7 @@ const RosterInflate=(()=>{
 </script><section id="runProgress" role="dialog" aria-modal="true" aria-labelledby="runTitle" hidden><div class="run-card">
 <h2 id="runTitle" tabindex="-1">正在排班</h2><progress id="runBar" max="100" value="0" aria-label="排班階段進度"></progress>
 <p id="runPhase" role="status" aria-live="polite"></p><button id="runInterrupt" type="button">取消排班</button></div></section><section id="unlockBox" class="card" hidden><h2>解鎖哨務工作台</h2><form id="unlockForm"><label for="unlockPass">本機存檔密碼</label><input id="unlockPass" type="password" autocomplete="current-password"><button id="unlockVault" type="submit">解鎖</button></form><p id="unlockHint" role="status"></p><button id="eraseLocked" type="button">清除本機資料</button></section>
-<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.11</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
+<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.12</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
 <div aria-live="polite" id="quickMessage" role="alert"></div>
 <div class="layout">
 <aside class="sidebar"><div class="box"><div class="label">工作區</div><nav aria-label="網站功能" class="stepnav"><button class="active" data-step="home"><span class="circle">◫</span> 總覽</button><button data-step="setup"><span class="circle">♙</span> 人員名冊</button><button data-step="records"><span class="circle">▦</span> 休假與勤務</button><button data-step="results"><span class="circle">≡</span> 每日班表</button></nav><div class="sidebar-divider"></div><div class="sidebar-note"><span class="dot"></span>本機離線運作<br/><small>排班結果須經單位審核</small></div></div></aside>
@@ -1322,7 +1329,7 @@ const RosterInflate=(()=>{
 <p class="help" id="coverageNote" role="status" hidden></p>
 <details class="calendar-wrap" id="calendarDetails"><summary>月曆</summary><div class="calendar-grid" id="monthCalendar"></div></details>
 <div class="row spaced day-label-row"><div class="day-title" id="dayTitle"></div></div><div aria-live="polite" class="statusinline" id="repairStatus"></div><div aria-live="polite" class="day-cards" id="daySchedule"></div>
-<div class="hidden" id="assignPanel"><h3>指定本班人員</h3><p class="help" id="assignTitle"></p><div class="field"><label for="assignPicker">通過現有檢查的候選人</label><select id="assignPicker"></select></div><div class="field"><label for="assignAll">全部人員（調班用）</label><select id="assignAll"></select></div><div class="assign-swaps" hidden id="assignSwaps"></div><p class="help" id="assignInfo"></p><div class="field"><label for="assignOperator">本次操作者（必填，本機紀錄）</label><input id="assignOperator" type="text" maxlength="40" placeholder="例如：排哨人"></div><div class="field"><label for="assignReason">指定原因（留存在本機變更紀錄，可選）</label><input id="assignReason" type="text" maxlength="140" placeholder="例如：勤務協調"></div><div class="actions"><button class="primary" id="assignSave" type="button">確定指定並固定此班</button><button class="ghost hidden" id="assignUnlock" type="button">解除固定</button><button class="danger" id="assignClear" type="button">清空此班</button><button id="assignCancel" type="button">取消</button></div></div>
+<div class="hidden" id="assignPanel"><h3>指定本班人員</h3><p class="help" id="assignTitle"></p><div class="assign-forced" hidden id="assignForced"><p id="assignForcedInfo"></p><button class="danger" id="assignForcedCancel" type="button">取消例外補人</button></div><div class="field"><label for="assignPicker">通過現有檢查的候選人</label><select id="assignPicker"></select></div><div class="field"><label for="assignAll">全部人員（調班用）</label><select id="assignAll"></select></div><div class="assign-swaps" hidden id="assignSwaps"></div><p class="help" id="assignInfo"></p><div class="field"><label for="assignOperator">本次操作者（必填，本機紀錄）</label><input id="assignOperator" type="text" maxlength="40" placeholder="例如：排哨人"></div><div class="field"><label for="assignReason">指定原因（留存在本機變更紀錄，可選）</label><input id="assignReason" type="text" maxlength="140" placeholder="例如：勤務協調"></div><div class="actions"><button class="primary" id="assignSave" type="button">確定指定並固定此班</button><button class="ghost hidden" id="assignUnlock" type="button">解除固定</button><button class="danger" id="assignClear" type="button">清空此班</button><button id="assignCancel" type="button">取消</button></div></div>
 </div>
 <section id="personAgenda" hidden><div class="agenda-fields"><div class="field"><label for="agendaSearch">搜尋姓名或編號</label><input type="search" id="agendaSearch" placeholder="姓名或人員編號"></div><div class="field"><label for="agendaPerson">選擇人員（依級職排序）</label><select id="agendaPerson"></select></div></div><div class="agenda-summary" id="agendaSummary">選好人員後會顯示班次與負擔。</div><div class="agenda-list" id="agendaList"></div>
 <div class="agenda-actions" hidden id="agendaActions">
@@ -1414,7 +1421,7 @@ const RosterInflate=(()=>{
 <dialog id="backupPassDialog"><form method="dialog"><label for="backupPass">加密備份密碼</label><input id="backupPass" type="password" autocomplete="current-password"><button value="open">還原</button><button value="cancel">取消</button></form></dialog>
 <div class="row"><div class="field"><label for="snapshotPicker">本機自動快照（最多 2 份）</label><select id="snapshotPicker"><option value="">目前沒有自動快照</option></select></div><button id="restoreSnapshot" type="button">還原選取的快照</button></div>
 <p class="help" id="snapshotNotice">自動快照約每 6 小時保留一份較舊的進度，最多兩份。快照與主存檔在同一個 App 儲存空間，不能替代外部備份。</p>
-<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.11 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
+<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.12 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
 </main></div>
 
 <nav aria-label="網站功能" class="mobile-steps"><button class="active" data-step="home"><span>◫</span>總覽</button><button data-step="setup"><span>♙</span>人員</button><button data-step="records"><span>▦</span>勤務</button><button data-step="results"><span>≡</span>班表</button></nav>
@@ -3250,7 +3257,7 @@ function sundayStayRepeat(delta){const w=GUARD_SHIFT_RULES.shared.sundayStayGapW
 <script data-component="schedule-audit">
 'use strict';
 // v6.8.1 · 唯讀檢查器的依賴由工作台傳入；兩套檢查各自判斷結果。
-function createScheduleAudit({slots, weekday, dateText}){
+function createScheduleAudit({slots, weekday, dateText, forced}){
 // v6.1: independent output-only audit. It never chooses a candidate or changes assignments.
 // The checks below are intentionally written separately from staticReason()/conflict().
 function independentScheduleAudit(model,solutions,pins={},previousSundayRule=false,previousTwoDayRule=false){
@@ -3258,6 +3265,7 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
  if(!model||!solutions?.door||!solutions?.officer){add('班表資料不完整');return out;}
  const actualNames={door:'大門',officer:'安官'};
  const wday=d=>new Date(d*86400000).getUTCDay();
+ const exceptions=()=>(typeof forced==='function'&&forced())||{};
  for(const pool of ['door','officer']){
   const shifts=solutions[pool].tasks||[],rows=slots[pool],people=model.staff[pool]||[],map=new Map(people.map(p=>[p.key,p]));
   const got=new Set(),assignments=new Map(people.map(p=>[p.key,[...(p.history||[])]]));
@@ -3297,6 +3305,16 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
   for(const [pkey,all] of assignments){
    const p=map.get(pkey),current=all.filter(t=>!t.hist),sum=current.reduce((n,t)=>n+t.dur,0),s=statRows.get(pkey);
    if(!s||s.count!==current.length||s.hours!==sum)add(actualNames[pool]+' '+p.id+' 個人班數或時數統計不一致');
+   // 例外補人：核准的例外班只和核准的配對班互相豁免。分組檢查：①拿掉所有例外班；②每個例外班配上此人「非核准配對」的其他班。
+   const approved=exceptions(),excepted=current.filter(t=>approved[t.key]&&approved[t.key].id===p.id);
+   if(!excepted.length){personRules(p,all);continue;}
+   personRules(p,all.filter(t=>excepted.indexOf(t)<0));
+   for(const x of excepted){
+    const allowedPair=approved[x.key].partners||[];
+    personRules(p,all.filter(t=>t===x||(excepted.indexOf(t)<0&&allowedPair.indexOf(t.key)<0)));
+   }
+  }
+  function personRules(p,all){
    const dayGroups=new Map();for(const t of all){if(!dayGroups.has(t.day))dayGroups.set(t.day,[]);dayGroups.get(t.day).push(t);}
    for(const [day,group] of dayGroups){
     
@@ -3383,7 +3401,7 @@ function parseOnlyKind(kind){
  return {days,hours:[from,to]};
 }
 const onlyKindText=o=>'限排 '+o.days.map(i=>'日一二三四五六'[i]).join('')+' '+pad(o.hours[0])+'-'+pad(o.hours[1]);
-const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText});
+const {independentScheduleAudit}=createScheduleAudit({slots,weekday,dateText,forced:()=>forcedShifts});
 const dateOf=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/86400000);
 const todayMonth=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);};
 const monthVal=()=>{let m=$('month').value;if(!/^\d{4}-\d\d$/.test(m))throw Error('請先選擇正確月份');let [y,mo]=m.split('-').map(Number);if(mo<1||mo>12)throw Error('月份無效');return {y,m:mo,first:dateOf(y,mo,1),last:dateOf(y,mo+1,0),days:new Date(Date.UTC(y,mo,0)).getUTCDate()};};
@@ -3692,6 +3710,29 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
 }
+// 例外補人（經核准）：例外班 X 與核准的配對班之間不算違規，其他一律照規則。
+// own＝此人除了 t 以外的班（含上月）。檢查方式：不含例外班時全部合規；每個例外班加上「不是核准配對」的班也合規。
+function forcedAwareConflict(p,t,own,forced=forcedShifts){
+ const X=new Set([t,...own].filter(u=>!u.hist&&forced[u.key]&&forced[u.key].id===p.id).map(u=>u.key));
+ const check=list=>conflict(p,t,new Map([[p.key,list]]));
+ if(!X.size)return check(own);
+ if(X.has(t.key)){const ok=new Set(forced[t.key].partners||[]);return check(own.filter(u=>!ok.has(u.key)&&!X.has(u.key)));}
+ const plain=check(own.filter(u=>!X.has(u.key)));if(plain)return plain;
+ for(const k of X){const ok=new Set(forced[k].partners||[]);if(ok.has(t.key))continue;
+  const why=check(own.filter(u=>u.key===k||(!X.has(u.key)&&!ok.has(u.key))));if(why)return why;}
+ return '';
+}
+// 例外補人要核准的配對：此人哪些班和 X 一起會違規（取最少的一組，優先時間最近的班）
+function forcedPartners(p,t,own,forced=forcedShifts){
+ const base=own.filter(u=>!(forced[u.key]&&forced[u.key].id===p.id&&!u.hist)),bad=keep=>!!conflict(p,t,new Map([[p.key,base.filter(u=>!keep.has(u.key))]]));
+ const set=new Set(base.filter(u=>conflict(p,t,new Map([[p.key,[u]]]))).map(u=>u.key));
+ const near=base.slice().sort((a,b)=>Math.abs(a.day-t.day)-Math.abs(b.day-t.day)||Math.abs(a.start-t.start)-Math.abs(b.start-t.start));
+ for(const u of near){if(!bad(set))break;set.add(u.key);}
+ for(const k of [...set].reverse()){set.delete(k);if(bad(set))set.add(k);}
+ return [...set];
+}
+function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
+function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
 function calcGoals(m,pool,staticOpts){
  const people=m.staff[pool],count=m.tasks[pool].length;
  const weights=people.map(p=>Math.max(0,staticOpts.get(p.key)||0)*p.weight);
@@ -4261,6 +4302,15 @@ function runRuleSelfTests(){
  c('離單位前一日不因停用禁排',!staticReason(retired,t(d-1,6)));
  c('缺少停用設定仍可正常判定',!staticReason(mk(),t(d,6)));
  c('日期校驗不接受不存在的日期',dateDisplaySafe('2026-02-30')!=='2026-02-30');
+ {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
+  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
+  const forced={[X.key]:{id:w.id,partners:[Y.key]}};
+  c('例外補人：前提——X 與 Y 一般判定為違規',!!conflict(w,X,new Map([[w.key,[Y]]])));
+  c('例外補人：核准的 X 與 Y 互不違規（兩個方向）',!forcedAwareConflict(w,X,[Y],forced)&&!forcedAwareConflict(w,Y,[X],forced));
+  c('例外補人：未核准的 Z 與 X 仍違規',!!conflict(w,Z,new Map([[w.key,[Y]]]))===false&&!!forcedAwareConflict(w,Z,[X,Y],forced)&&!!forcedAwareConflict(w,X,[Y,Z],forced));
+  c('例外補人：只對核准的那個人有效',!!forcedAwareConflict(other,X,[Y],forced));
+  c('例外補人：核准配對只取真正衝突的班',JSON.stringify(forcedPartners(w,X,[Y,far],{}))===JSON.stringify([Y.key]));
+ }
 
  const failed=checks.filter(x=>!x.pass);$('ruleSelfTestResult').textContent=checks.map(x=>(x.pass?'✓ ':'✗ ')+x.name).join('\n')+`\n\n${checks.length-failed.length}/${checks.length} 項通過。${failed.length?'請勿將本系統用作正式排班':'仍須用真實規章與獨立資料另行驗收'}`;
  $('ruleSelfTestResult').style.color=failed.length?'#a33c3c':'#336e65';return {total:checks.length,passed:checks.length-failed.length,failed:failed.map(x=>x.name)};
@@ -4462,6 +4512,7 @@ function qualityItems(){
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],p=proofFor(pool),n=names[pool],l1=pool==='door'?2:1;
+  {const k=forcedCount(sol);if(k)items.push(['info',n+'有 '+k+' 班例外補人（經核准，班表上標示「例外」；重新排班或精算前要先取消）',false]);}
   if(sol.missing)items.push(['bad',n+'缺 '+sol.missing+' 班'+(p&&p.proven>=1?'（已證明是目前人力與規則下的最少值，需增加人力或調整規則；在班表頁按「本月缺 '+sol.missing+' 班」可看每一班沒人能排的原因，「人力缺口試算」列出怎麼補最有效）':''),!p||p.proven<1]);
   if(!p){items.push(['warn',n+'尚未完成精算證明',true]);}
   else if(p.proven>=p.total)items.push(['ok',n+'：'+p.total+' 項目標全部已證明最優',false]);
@@ -4625,7 +4676,8 @@ function saveRuleSettingsFromForm(){
 const precisionSnapshots={door:null,officer:null};
 function precisionPart(pool,part){return $((pool==='door'?'precision':'officerPrecision')+part);}
 function precisionButtons(busy){$('precisionAll').disabled=busy;}
-function precisionPoolSignature(solutions,pool){const sol=solutions[pool];return textSig(sol.tasks.map(t=>sol.res.get(t.key)?.id||null));}
+// 例外補人的班當作缺班計算，補了例外不會讓已完成的精算證明失效
+function precisionPoolSignature(solutions,pool){const sol=solutions[pool];return textSig(sol.tasks.map(t=>forcedHeld(sol,t.key)?null:sol.res.get(t.key)?.id||null));}
 function checkPrecisionDisplay(){
  for(const pool of ['door','officer']){
   const state=precisionSnapshots[pool],panel=precisionPart(pool,'Panel');
@@ -4651,6 +4703,7 @@ async function runPrecision(pool,draft=null,group=null){
  if(offlineJobs.size&&!group&&!draft?.parallel){status.textContent='請先停止正在執行的精修，再啟動精算。';return;}
  if(!draft&&(!last||!allowFreshEdit()||loadedSig!==currentInputSig())){status.textContent='請先建立有效的本月班表。';return;}
   if((!draft&&!group&&(progressOwner||scheduleBusy))||repairBusy){status.textContent='請先完成目前的排班作業。';return;}
+ if(!draft&&!group&&!forcedGuard())return;
  const job={precision:true,pool,label},base=draft?.base||last,month=activeMonth,generation=scheduleGeneration;
  const inputs=draft?currentInputSig():loadedSig,pins={...pinnedShifts},pinSig=textSig(pins);
  // 只核對本勤務的班表：另一個勤務同時精算、更新班表時不會互相誤判
@@ -5015,7 +5068,7 @@ function readonlyPayload(){
  const result={format:'guard-readonly-snapshot-v1',month:activeMonth,createdAt:new Date().toISOString(),status:isLocked()?'archived':'draft',reference:scheduleReferenceCode(),ambiguous:{door:[],officer:[]}};
  for(const pool of ['door','officer'])result[pool]=last.solutions[pool].tasks.slice().sort((a,b)=>a.day-b.day||a.num-b.num).map(t=>{
   const p=last.solutions[pool].res.get(t.key);
-  return {d:dateText(t.day),n:t.num,t:fmt(t),rank:p?.rank||'',nm:p?.name||'',h:t.dur,night:!!night(t),noon:!!noon(t)};
+  return {d:dateText(t.day),n:t.num,t:fmt(t),rank:p?.rank||'',nm:p?.name||'',h:t.dur,night:!!night(t),noon:!!noon(t),ex:forcedHeld(last.solutions[pool],t.key)};
  });
   for(const pool of ['door','officer']){
    const counts=new Map();for(const p of last.m.staff[pool])counts.set(p.name,(counts.get(p.name)||0)+1);
@@ -5170,7 +5223,7 @@ ${'<'}scr${"ipt"}>
   for(const r of entries){const card=add(host,'div','shift'+(r.nm?'':' empty'));
    const clock=add(card,'div','time',r.t);add(clock,'small','',term?r.d+' · 第 '+r.n+' 班':'第 '+r.n+' 班');
    const person=add(card,'div','name',r.nm||'⚠ 尚未排人');add(person,'small','',r.rank||'待補人員');
-   add(card,'span','tag'+(r.nm?'':' miss'),r.nm?'已安排':'缺班');
+   add(card,'span','tag'+(r.nm?'':' miss'),r.nm?(r.ex?'例外補人':'已安排'):'缺班');
   }
  }
  byId('door').onclick=function(){pool='door';byId('door').classList.add('active');byId('officer').classList.remove('active');render();};
@@ -5288,12 +5341,12 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.11','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.12','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){
    if(r.d!==prev){rows.push('',r.d);prev=r.d;}
-   rows.push(`${r.t}　${r.rank? r.rank+'　':''}${r.nm||'【缺班】'}`);
+   rows.push(`${r.t}　${r.rank? r.rank+'　':''}${r.nm||'【缺班】'}${r.ex?'（例外）':''}`);
   }
  }
  rows.push('','※ 僅限核准的環境內閱覽，資料異動後請重新產生。');return rows.join('\n');
@@ -5371,7 +5424,8 @@ function download(filename,content,type){const blob=new Blob([content],{type:typ
 // #region 月份版本、備份與還原
 const autoKey='guard-offline-autosave-v5';
 let appStore={format:'guard-offline-v5',global:{},months:{},activeMonth:todayMonth(),updatedAt:'',nextIds:{door:1,officer:1},lifecycle:{},lastManualBackupAt:''};
-let activeMonth=todayMonth(),pinnedShifts={},loadedSig='';
+let activeMonth=todayMonth(),pinnedShifts={},forcedShifts={},loadedSig='';
+// 例外補人：forcedShifts[班次key]={id,partners:[核准可以違規配對的此人其他班],rule,by(核准人),reason,op(操作者),at}
 let autoSaveReady=false,autoSaveTimer=null,undoState=null,undoTimer=null,unlockArmed=false,unlockTimer=null;
 const textSig=obj=>{let s=JSON.stringify(obj),n=2166136261;for(let i=0;i<s.length;i++)n=Math.imul(n^s.charCodeAt(i),16777619);return (n>>>0).toString(16);};
 // v6.4.1: the approval is scoped to one month and the exact suspicious date records.
@@ -5463,7 +5517,7 @@ function cacheCurrentSchedule(month=activeMonth){
  if(appStore.months[month]?.needsRuleRepair&&loadedSig&&loadedSig===currentInputSig()&&!auditCurrentAssignments(build()).length)delete appStore.months[month].needsRuleRepair;
  appStore.months[month]={...(appStore.months[month]||{}),
   schedule:Object.fromEntries(['door','officer'].map(pool=>[pool,last.solutions[pool].tasks.map(t=>[t.day,t.num,last.solutions[pool].res.get(t.key)?.id||null])])),
-  pins:{...pinnedShifts},scheduleRules:last.scheduleRules,inputSig:loadedSig,
+  pins:{...pinnedShifts},forced:{...forcedShifts},scheduleRules:last.scheduleRules,inputSig:loadedSig,
   proof:{...(appStore.months[month]?.proof||{}),...Object.fromEntries(['door','officer'].map(p=>[p,precisionSnapshots[p]]).filter(([,v])=>v&&v.done&&v.month===month))},
   goals:Object.fromEntries(['door','officer'].map(pool=>[pool,last.solutions[pool].stats.map(s=>[s.p.id,s.goal,s.count,s.meal])])),
   updatedAt:new Date().toISOString()
@@ -5477,6 +5531,7 @@ function checkHistoricalRosterRefs(backup){
   for(const [month,item] of Object.entries(backup.months||{})){
    const saved=new Set((item?.schedule?.[pool]||[]).map(row=>row[2]).filter(Boolean));
    Object.entries(item?.pins||{}).filter(([key])=>key.startsWith(pool+':')).forEach(([key,id])=>{if(id)saved.add(id);});
+   Object.entries(item?.forced||{}).filter(([key])=>key.startsWith(pool+':')).forEach(([,f])=>{if(f?.id)saved.add(f.id);});
    for(const id of saved)if(!current.has(id))errors.push(month+' '+names[pool]+' '+id);
   }
  }
@@ -5656,7 +5711,7 @@ function emptySolution(m,pool,saved){
 }
 function restoreMonthResult(strict=false){
  loadMonthSettings();last=null;$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
- const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};
+ const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};forcedShifts={...(item?.forced||{})};
  if(!item?.schedule){loadedSig='';refreshDashboard();return;}
  try{const m=build();if(m.errors.length)throw Error(m.errors.slice(0,2).join('、'));
   const solutions={door:emptySolution(m,'door',item.schedule.door),officer:emptySolution(m,'officer',item.schedule.officer)};
@@ -5709,6 +5764,12 @@ function validateBackupMonthShapes(backup){
    if(!match)throw Error(month+' 的人工固定班次格式無效');
    const pool=match[1],day=Number(match[2]),num=Number(match[3]);
    if(day<first||day>last||!slots[pool].some(t=>t.num===num)||!available[pool].has(id))throw Error(month+' 的人工固定班次參照無效：'+k);
+  }
+  for(const [k,f] of Object.entries(item.forced||{})){
+   const match=/^(door|officer):(-?\d+):(\d+)$/.exec(k);
+   if(!match||!f||typeof f!=='object'||!Array.isArray(f.partners||[]))throw Error(month+' 的例外補人格式無效');
+   const pool=match[1],day=Number(match[2]),num=Number(match[3]);
+   if(day<first||day>last||!slots[pool].some(t=>t.num===num)||!available[pool].has(f.id))throw Error(month+' 的例外補人參照無效：'+k);
   }
  }
  return true;
@@ -5781,10 +5842,11 @@ function clearMonthSchedule(confirming=false){
  stopOffline('');
  const previous=appStore.months[month],previousResult=last,previousSig=loadedSig;
  const cleared={...previous,pins:{...pinnedShifts},updatedAt:new Date().toISOString()};
- delete cleared.schedule;delete cleared.goals;delete cleared.inputSig;delete cleared.needsRuleRepair;
+ delete cleared.schedule;delete cleared.goals;delete cleared.inputSig;delete cleared.needsRuleRepair;delete cleared.forced;
+ const previousForced=forcedShifts;forcedShifts={};
  appStore.months[month]=cleared;last=null;loadedSig='';
  if(!saveAutoNow()){
-  appStore.months[month]=previous;last=previousResult;loadedSig=previousSig;
+  appStore.months[month]=previous;last=previousResult;loadedSig=previousSig;forcedShifts=previousForced;
   refreshDashboard();
   closeClearMonthPrompt('清除未能存檔，'+month+' 班表已保留。'+$('autoSaveStatus').textContent);return;
  }
@@ -5869,7 +5931,7 @@ function initAutoSave(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&vault&&autoSaveTimer!==null)saveAutoNow();});
  updateBackupUI();refreshDashboard();
 }
-function beforeDelete(){return {data:raw(),schedule:last,step:currentStep,pins:{...pinnedShifts},months:JSON.parse(JSON.stringify(appStore.months)),lifecycle:{...(appStore.lifecycle||{})},inputSig:loadedSig,month:activeMonth};}
+function beforeDelete(){return {data:raw(),schedule:last,step:currentStep,pins:{...pinnedShifts},forced:{...forcedShifts},months:JSON.parse(JSON.stringify(appStore.months)),lifecycle:{...(appStore.lifecycle||{})},inputSig:loadedSig,month:activeMonth};}
 function offerUndo(snapshot,description){
  undoState=snapshot;$('undoText').textContent=description;$('undoToast').classList.remove('hidden');
  if(undoTimer!==null)clearTimeout(undoTimer);
@@ -5878,7 +5940,7 @@ function offerUndo(snapshot,description){
 $('undoDelete').onclick=()=>{
  if(!undoState)return;
  const snapshot=undoState;undoState=null;if(undoTimer!==null)clearTimeout(undoTimer);$('undoToast').classList.add('hidden');
- put(snapshot.data);activeMonth=snapshot.month;appStore.activeMonth=activeMonth;$('monthTop').value=activeMonth;last=snapshot.schedule;loadedSig=snapshot.inputSig;pinnedShifts=snapshot.pins;appStore.months=snapshot.months;appStore.lifecycle=snapshot.lifecycle||{};
+ put(snapshot.data);activeMonth=snapshot.month;appStore.activeMonth=activeMonth;$('monthTop').value=activeMonth;last=snapshot.schedule;loadedSig=snapshot.inputSig;pinnedShifts=snapshot.pins;forcedShifts=snapshot.forced||{};appStore.months=snapshot.months;appStore.lifecycle=snapshot.lifecycle||{};
  editingLine=null;cancelPersonEdit();refreshUX();rosterDisplay();renderRecordEditor();
  if(last){render();$('noResults').classList.add('hidden');}else{$('results').classList.add('hidden');$('noResults').classList.remove('hidden');}
  saveAutoNow();$('personStatus').textContent='✅ 已撤銷刪除，資料恢復。';$('recordStatus').textContent='✅ 已撤銷刪除，資料恢復。';
@@ -6205,6 +6267,7 @@ function setScheduleButtonsBusy(busy){
 async function runSchedule(reviewedModel){
  if(scheduleBusy){setStatus('排班正在運算，請勿重複啟動。','warn');return;}
  if(!allowScheduleChange())return;
+ if(!forcedGuard())return;
 
  const previousLast=last,previousSig=loadedSig;
  const btn=$('run'),m=reviewedModel||reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed())return;
@@ -6565,6 +6628,7 @@ function updateMathProofMessage(text,good=false){const el=$('minimalMathStatus')
 async function minimalPreview(){
  if(scheduleBusy||repairBusy||minimalBusy)return;
  if(!allowScheduleChange())return;
+ if(!forcedGuard())return;
  minimalBusy=true;$('minimalStart').disabled=true;
  $('minimalStatus').textContent='正在核對資料並準備精修…';
  updateMathProofMessage('正在嘗試離線精確搜尋。有限額度內可證明最少改動；超額時自動保留智慧修復結果。');
@@ -6688,10 +6752,15 @@ function showIndependentAudit(){
  if(issues.length)$('uxDiagnostics').open=true;
  box.className='message '+(issues.length?'alert':'safe');
  box.textContent=issues.length?`⚠ 發現 ${issues.length} 項需要處理：\n`+issues.slice(0,12).map(s=>'• '+s).join('\n')+(issues.length>12?'\n…其餘請另外檢查':''):
- '✅ 獨立巡檢未發現已實作規則、班數統計或固定班次的不一致。\n⚠ 請核對實際業參紀錄、跨月補償與單位規則。';
+ '✅ 獨立巡檢未發現已實作規則、班數統計或固定班次的不一致。'+forcedSummary()+'\n⚠ 請核對實際業參紀錄、跨月補償與單位規則。';
  return {issues};
 }
 
+function forcedSummary(){
+ if(!last)return '';const rows=[];
+ for(const pool of ['door','officer']){const sol=last.solutions[pool];for(const t of sol.tasks)if(forcedHeld(sol,t.key)){const f=forcedShifts[t.key];rows.push(`• ${dateText(t.day).slice(5)} ${names[pool]} ${fmt(t)} ${sol.res.get(t.key).name}：${f.rule}（核准：${f.by}；${f.reason}）`);}}
+ return rows.length?`\n另有 ${rows.length} 班經核准的例外補人（不算違規）：\n`+rows.join('\n'):'';
+}
 function recalcAudit(){if(last?.solutions?.door&&last?.solutions?.officer)last.auditIssues=independentScheduleAudit(last.m,last.solutions,pinnedShifts);}
 function verifyOptimization(m,solutions,pins,priorMissing=null){
  const issues=independentScheduleAudit(m,solutions,pins);
@@ -6787,6 +6856,7 @@ function repairCurrent(){
  if(!allowFreshEdit())return;
  if(!last){showStep('home');return;}
  if(loadedSig&&loadedSig!==currentInputSig()){$('repairStatus').textContent='⚠ 資料已異動，請先重新排班。';return;}
+ if(!forcedGuard())return;
  const generation=++repairGeneration,reference=last,startingMonth=activeMonth,startingSig=currentInputSig(),startingPins=textSig(pinnedShifts);
  repairBusy=true;$('repairStatus').textContent='正在搜尋合法補班、公平與作息最佳化…';
  $('smartRepair').disabled=true;
@@ -6832,8 +6902,8 @@ function clearAssignment(){if(!$('assignOperator').value.trim()){$('assignInfo')
  if(!last||!assignKey)return;
  const pool=assignKey.split(':')[0],sol=last.solutions[pool];
  const prior=sol.res.get(assignKey),oldPin=pinnedShifts[assignKey],wasPinned=Object.prototype.hasOwnProperty.call(pinnedShifts,assignKey);
- sol.res.set(assignKey,null);delete pinnedShifts[assignKey];recountSolution(sol,pool);
- try{verifyOptimization(last.m,last.solutions,pinnedShifts);}catch(e){sol.res.set(assignKey,prior);if(wasPinned)pinnedShifts[assignKey]=oldPin;recountSolution(sol,pool);$('repairStatus').textContent='⚠ 清空失敗，原班表已保留：'+e.message;return;}
+ const oldForced={...forcedShifts};sol.res.set(assignKey,null);delete pinnedShifts[assignKey];pruneForced(sol);recountSolution(sol,pool);
+ try{verifyOptimization(last.m,last.solutions,pinnedShifts);}catch(e){sol.res.set(assignKey,prior);if(wasPinned)pinnedShifts[assignKey]=oldPin;forcedShifts=oldForced;recountSolution(sol,pool);$('repairStatus').textContent='⚠ 清空失敗，原班表已保留：'+e.message;return;}
  appendChangeLog('人工清空班次',[{pool,day:sol.tasks.find(t=>t.key===assignKey)?.day,num:sol.tasks.find(t=>t.key===assignKey)?.num,before:prior?.id||null,after:null}],{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim()});
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();saveAutoNow();
  $('repairStatus').textContent='已清空此班，並留下本機操作紀錄。';
@@ -7042,7 +7112,9 @@ function renderEasyDayView(){
  const proof=precisionSnapshots[currentPool];
  const verified=proof&&proof.month===activeMonth&&proof.inputs===currentInputSig()&&proof.pins===textSig(pinnedShifts)&&proof.signature===precisionPoolSignature(last.solutions,currentPool)?proof.proven||0:0;
  const extra=currentPool==='door'?dailyLoadStats(sol).extra:0,notes=[];
- if(sol.missing)notes.push(verified>=1?'已證明在目前規則與固定班次下最少缺 '+sol.missing+' 班。':'目前缺 '+sol.missing+' 班，本次尚未證明最少缺班數。');
+ const excepted=forcedCount(sol);
+ if(excepted)notes.push((verified>=1?'已證明在目前規則與固定班次下最少缺 '+(sol.missing+excepted)+' 班；':'')+'其中 '+excepted+' 班已例外補人（經核准）'+(sol.missing?'，仍缺 '+sol.missing+' 班。':'。'));
+ else if(sol.missing)notes.push(verified>=1?'已證明在目前規則與固定班次下最少缺 '+sol.missing+' 班。':'目前缺 '+sol.missing+' 班，本次尚未證明最少缺班數。');
  if(extra)notes.push('同日額外 '+extra+' 班，'+(verified>=2?'已證明在相同填班數下最少。':'本次尚未證明最少額外班數。'));
  $('coverageNote').textContent=notes.join(' ');$('coverageNote').hidden=!notes.length;
  try{renderQualitySummary();}catch(_){}
@@ -7060,7 +7132,7 @@ function renderEasyDayView(){
  {const today=localToday();$('todayDay').hidden=allMissingMode||today<dateText(mo.first)||today>dateText(mo.last)||today===chosen;}
  $('daySchedule').innerHTML=items.length?items.map(t=>{
    const p=sol.res.get(t.key),{check,note}=sol.verified.get(t.key);
-   return `<div class="shift-card ${check==='缺班'?'miss':check==='違規'?'bad':''} ${Object.prototype.hasOwnProperty.call(pinnedShifts,t.key)?'pinned':''} ${t.start>=22||t.start<6?'is-night':'is-day'}"><div class="shift-time">${allMissingMode?'<span class="shift-date">'+esc(dateText(t.day).slice(5))+'</span>':''}<b>${esc(shiftClock(t))}</b><small>第 ${t.num} 班・${t.dur} 小時</small></div><div class="shift-name">${p?esc(p.name):'⚠ 尚未排人'}<small>${p?esc(p.rank||'已安排'):(note?esc(note):'無可用人選或尚未找到可行排法')}</small></div><button type="button" data-assign="${esc(t.key)}" ${isLocked()?'disabled title="本月已封存，請先解除封存"':''}>${p?'調整':'補人'}</button>${check==='缺班'?missingWhy(currentPool,t):''}</div>`;
+   return `<div class="shift-card ${check==='缺班'?'miss':check==='違規'?'bad':check==='例外'?'forced':''} ${Object.prototype.hasOwnProperty.call(pinnedShifts,t.key)?'pinned':''} ${t.start>=22||t.start<6?'is-night':'is-day'}"><div class="shift-time">${allMissingMode?'<span class="shift-date">'+esc(dateText(t.day).slice(5))+'</span>':''}<b>${esc(shiftClock(t))}</b><small>第 ${t.num} 班・${t.dur} 小時</small></div><div class="shift-name">${p?esc(p.name):'⚠ 尚未排人'}${check==='例外'?'<span class="forced-tag">例外</span>':''}<small>${p?esc(check==='例外'?note:(p.rank||'已安排')):(note?esc(note):'無可用人選或尚未找到可行排法')}</small></div><button type="button" data-assign="${esc(t.key)}" ${isLocked()?'disabled title="本月已封存，請先解除封存"':''}>${p?'調整':'補人'}</button>${check==='缺班'?missingWhy(currentPool,t):''}</div>`;
  }).join(''):`<div class="day-empty">${allMissingMode?'這個月沒有缺班。':'這天沒有可顯示的班次。'}</div>`;
  $('daySchedule').querySelectorAll('[data-assign]').forEach(b=>b.onclick=()=>openAssign(b.dataset.assign));renderMonthCalendar();
 }
@@ -7090,7 +7162,7 @@ function renderMonthCalendar(){
 function occupiedExcept(sol,p,target){return [...p.history,...sol.tasks.filter(t=>t.key!==target.key&&sol.res.get(t.key)?.key===p.key)];}
 function openAssign(key){if(!allowFreshEdit())return;if(!last)return;const pool=key.split(':')[0],sol=last.solutions[pool],t=sol.tasks.find(x=>x.key===key);if(!t)return;
  currentPool=pool;assignKey=key;$('assignOperator').value='';
- const prev=sol.res.get(key);const allowed=last.m.staff[pool].filter(p=>!staticReason(p,t)&&!conflict(p,t,new Map([[p.key,occupiedExcept(sol,p,t)]])));
+ const prev=sol.res.get(key);const allowed=last.m.staff[pool].filter(p=>!staticReason(p,t)&&!forcedAwareConflict(p,t,occupiedExcept(sol,p,t)));
  $('assignTitle').textContent=`${dateText(t.day)} ${names[pool]} 第${t.num}班（${fmt(t)}）；目前：${prev?.name||'缺班'}`;
  $('assignPicker').innerHTML=allowed.length?allowed.map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(p.id)}</option>`).join(''):'<option value="">沒有符合現有規則的候選人</option>';
  if(prev&&allowed.some(p=>p.key===prev.key))$('assignPicker').value=prev.key;
@@ -7100,8 +7172,10 @@ function openAssign(key){if(!allowFreshEdit())return;if(!last)return;const pool=
  const label=(p,why)=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(p.id)}${why?'｜'+esc(why.length>18?why.slice(0,18)+'…':why):''}</option>`;
  $('assignAll').innerHTML='<option value="">— 從全部人員中選擇 —</option>'+
   (allowed.length?`<optgroup label="可直接指定（${allowed.length} 人）">${allowed.map(p=>label(p,'')).join('')}</optgroup>`:'')+
-  (others.length?`<optgroup label="目前不符合規則（${others.length} 人，可試著互換）">${others.map(p=>label(p,staticReason(p,t)||conflict(p,t,new Map([[p.key,occupiedExcept(sol,p,t)]])))).join('')}</optgroup>`:'');
+  (others.length?`<optgroup label="目前不符合規則（${others.length} 人，可試著互換）">${others.map(p=>label(p,staticReason(p,t)||forcedAwareConflict(p,t,occupiedExcept(sol,p,t)))).join('')}</optgroup>`:'');
  $('assignSwaps').hidden=true;$('assignSwaps').replaceChildren();
+ const ex=forcedHeld(sol,key)?forcedShifts[key]:null;$('assignForced').hidden=!ex;
+ if(ex)$('assignForcedInfo').textContent=`這班是例外補人：${prev.name} 原本不符合「${ex.rule||'規則'}」，經 ${ex.by} 核准（${ex.reason}）。取消後這班變回缺班。`;
  $('assignUnlock').classList.toggle('hidden',!Object.prototype.hasOwnProperty.call(pinnedShifts,key));
  $('assignSave').disabled=!allowed.length;$('assignPanel').classList.remove('hidden');$('assignPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
@@ -7133,50 +7207,109 @@ function showSwapOptions(){
  $('assignInfo').textContent='要調班請按上方的互換選項（需先填下面的操作者）；「確定指定並固定此班」只會指定最上面候選人選單裡的人。';
  const add=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;box.append(e);return e;};
  add('p','assign-swap-why',`${X.name} 目前不能直接排這班：${r.reason}`);
- if(r.fixed){add('p','help','這是休假、勤務資格等個人限制，互換班次也無法解決。');return;}
- if(!r.options.length){add('p','help',A?`找不到讓 ${X.name} 和 ${A.name} 互換後兩人都符合規則的班次。可以先調整其他班，或改選別人。`:`找不到可以把 ${X.name} 移過來的班次。`);return;}
+ if(r.fixed){add('p','help','這是休假、勤務資格等個人限制，互換班次也無法解決'+(A?'。':'，也不能例外補人。'));return;}
+ if(!r.options.length){add('p','help',A?`找不到讓 ${X.name} 和 ${A.name} 互換後兩人都符合規則的班次。可以先調整其他班，或改選別人。`:`找不到可以把 ${X.name} 移過來的班次。`);if(!A)forceOffer(box,pool,t,X,r.reason);return;}
  add('p','help',A?`以下互換會讓兩人換完後都符合規則（${A.name} 改站 ${X.name} 原本的班），按下即完成並固定兩班：`:`這班目前缺班。把 ${X.name} 的某一班移過來（那班會變缺班）：`);
  for(const o of r.options){
   const b=add('button','ghost assign-swap',(o.type==='swap'?`與 ${X.name} 的 `:`移來 ${X.name} 的 `)+`${dateText(o.u.day).slice(5)}（${weekday(o.u.day)}）${fmt(o.u)} 第${o.u.num}班`+(o.type==='swap'?' 互換':''));
   b.type='button';b.onclick=()=>applySwap(pool,t,o.u,X);
  }
+ if(!A)forceOffer(box,pool,t,X,r.reason);
 }
 function applySwap(pool,t,u,X){
  if(!$('assignOperator').value.trim()){$('assignInfo').textContent='請填寫本次操作者，再確認調班。';$('assignOperator').focus();return;}
  if(!allowFreshEdit()||!last)return;
  const sol=last.solutions[pool],A=sol.res.get(t.key)||null,before=new Map([[t.key,A],[u.key,sol.res.get(u.key)]]);
  const pins={t:[Object.prototype.hasOwnProperty.call(pinnedShifts,t.key),pinnedShifts[t.key]],u:[Object.prototype.hasOwnProperty.call(pinnedShifts,u.key),pinnedShifts[u.key]]};
- const previousRef=scheduleReferenceCode();
+ const previousRef=scheduleReferenceCode(),oldForced={...forcedShifts};
  sol.res.set(t.key,X);pinnedShifts[t.key]=X.id;
  if(A){sol.res.set(u.key,A);pinnedShifts[u.key]=A.id;}else{sol.res.set(u.key,null);delete pinnedShifts[u.key];}
- recountSolution(sol,pool);
+ pruneForced(sol);recountSolution(sol,pool);
  try{verifyOptimization(last.m,last.solutions,pinnedShifts);}
  catch(e){
   for(const [k,p] of before)sol.res.set(k,p);
   for(const [k,[had,v]] of [[t.key,pins.t],[u.key,pins.u]]){if(had)pinnedShifts[k]=v;else delete pinnedShifts[k];}
-  recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;
+  forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;
  }
  const changes=[{pool,day:t.day,num:t.num,before:A?.id||null,after:X.id},{pool,day:u.day,num:u.num,before:X.id,after:A?.id||null}];
  appendChangeLog(A?'人工互換固定':'人工移班固定',changes,{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim(),beforeRef:previousRef,afterRef:scheduleReferenceCode()});
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
  saveAutoNow();$('reviewHint').textContent=A?`✅ 已將 ${X.name} 與 ${A.name} 互換並固定兩班，變更已加入本機紀錄。`:`✅ 已將 ${X.name} 移到這班並固定，原本那班改為缺班。`;
 }
+// 例外補人：只能補缺班；休假、勤務資格等個人限制不能例外；要填核准人與原因。
+function forceOffer(box,pool,t,X,reason){
+ const wrap=document.createElement('div');wrap.className='assign-force';
+ const h=document.createElement('h4');h.textContent='例外補人（經核准才使用）';
+ const info=document.createElement('p');info.className='help';
+ info.textContent=`讓 ${X.name} 直接補這班，「${reason}」視為核准的例外；他其他的班仍照規則檢查，班表與巡檢會標示「例外」。重新排班或精算前需要先取消。`;
+ const mk=(id,label,ph)=>{const f=document.createElement('div');f.className='field';const l=document.createElement('label');l.htmlFor=id;l.textContent=label;const i=document.createElement('input');i.id=id;i.type='text';i.maxLength=60;i.placeholder=ph;f.append(l,i);return f;};
+ const b=document.createElement('button');b.type='button';b.className='danger';b.id='forceApply';b.textContent='例外補人';b.onclick=()=>applyForce(pool,t,X);
+ wrap.append(h,info,mk('forceApprover','核准人（必填）','例如：連長'),mk('forceReason','原因（必填）','例如：本月休假人數過多'),b);
+ box.append(wrap);
+}
+function applyForce(pool,t,X){
+ const op=$('assignOperator').value.trim(),by=($('forceApprover')?.value||'').trim(),reason=($('forceReason')?.value||'').trim();
+ if(!op||!by||!reason){$('assignInfo').textContent='例外補人需要填寫本次操作者、核准人與原因。';(!op?$('assignOperator'):!by?$('forceApprover'):$('forceReason')).focus();return;}
+ if(offlineJobs.size||scheduleBusy||repairBusy||minimalBusy){$('assignInfo').textContent='請等精算或排班完成（或先停止）再例外補人。';return;}
+ if(!allowFreshEdit()||!last)return;
+ const sol=last.solutions[pool];
+ if(sol.res.get(t.key)){$('assignInfo').textContent='例外補人只能用在缺班。';return;}
+ const fixed=staticReason(X,t);if(fixed){$('assignInfo').textContent='這是個人限制（'+fixed+'），不能例外補人。';return;}
+ const own=occupiedExcept(sol,X,t),rule=conflict(X,t,new Map([[X.key,own]]));
+ if(!rule){$('assignInfo').textContent=`${X.name} 符合規則，可以直接指定，不需要例外。`;return;}
+ const previousRef=scheduleReferenceCode(),oldForced={...forcedShifts};
+ forcedShifts[t.key]={id:X.id,partners:forcedPartners(X,t,own),rule,by,reason,op,at:new Date().toISOString()};
+ sol.res.set(t.key,X);recountSolution(sol,pool);
+ try{verifyOptimization(last.m,last.solutions,pinnedShifts);}
+ catch(e){sol.res.set(t.key,null);forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;}
+ appendChangeLog('例外補人',[{pool,day:t.day,num:t.num,before:null,after:X.id}],{by:op,reason:`${reason}（核准：${by}；例外：${rule}）`,beforeRef:previousRef,afterRef:scheduleReferenceCode()});
+ $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();saveAutoNow();
+ $('reviewHint').textContent=`✅ 已例外補人：${X.name} 補 ${dateText(t.day)} ${names[pool]} ${fmt(t)}（核准：${by}），已寫入本機變更紀錄。`;
+}
+function cancelForce(){
+ if(!$('assignOperator').value.trim()){$('assignInfo').textContent='請填寫本次操作者，再取消例外補人。';$('assignOperator').focus();return;}
+ if(!allowFreshEdit()||!last||!assignKey)return;
+ const pool=assignKey.split(':')[0],sol=last.solutions[pool],t=sol.tasks.find(x=>x.key===assignKey),who=sol.res.get(assignKey);
+ if(!t||!forcedHeld(sol,assignKey))return;
+ const oldForced={...forcedShifts},previousRef=scheduleReferenceCode();
+ sol.res.set(assignKey,null);delete forcedShifts[assignKey];recountSolution(sol,pool);
+ try{verifyOptimization(last.m,last.solutions,pinnedShifts);}
+ catch(e){sol.res.set(assignKey,who);forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;}
+ appendChangeLog('取消例外補人',[{pool,day:t.day,num:t.num,before:who?.id||null,after:null}],{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim(),beforeRef:previousRef,afterRef:scheduleReferenceCode()});
+ $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();saveAutoNow();
+ $('reviewHint').textContent='已取消例外補人，這班變回缺班。';
+}
+// 例外班換了人或被清空：那筆例外就失效
+function pruneForced(sol){for(const t of sol.tasks){const f=forcedShifts[t.key];if(f&&sol.res.get(t.key)?.id!==f.id)delete forcedShifts[t.key];}}
+// 重新排班、精算、自動補班會重新安排班次，例外補人要先取消（那幾班變回缺班，排完可以再補）
+function forcedGuard(){
+ const keys=Object.keys(forcedShifts);if(!keys.length)return true;
+ if(!confirm(`本月有 ${keys.length} 班例外補人。重新排班、精算或自動補班前要先取消它們（那幾班會變回缺班，排完可以再補）。要取消並繼續嗎？`))return false;
+ const changes=[];
+ if(last)for(const pool of ['door','officer']){const sol=last.solutions[pool];
+  for(const t of sol.tasks)if(forcedHeld(sol,t.key)){changes.push({pool,day:t.day,num:t.num,before:sol.res.get(t.key).id,after:null});sol.res.set(t.key,null);}
+ }
+ forcedShifts={};
+ if(last){for(const pool of ['door','officer'])recountSolution(last.solutions[pool],pool);if(changes.length)appendChangeLog('取消例外補人',changes,{reason:'重新排班或精算前取消'});render();}
+ saveAutoNow();return true;
+}
 function recountSolution(sol,pool,model=last.m){
  const pp=model.staff[pool],tasks=sol.tasks;let occ=new Map(),done=new Map(),hrs=new Map(),hn=new Map(),hm=new Map(),verified=new Map(),issues=[];
  for(const p of pp){occ.set(p.key,[...p.history]);done.set(p.key,0);hrs.set(p.key,0);hn.set(p.key,0);hm.set(p.key,0);}
  for(const t of tasks){const p=sol.res.get(t.key);if(!p)continue;occ.get(p.key).push(t);done.set(p.key,done.get(p.key)+1);hrs.set(p.key,hrs.get(p.key)+t.dur);if(night(t))hn.set(p.key,hn.get(p.key)+1);if(noon(t))hm.set(p.key,hm.get(p.key)+1);}
  let missing=0;for(const t of tasks){const p=sol.res.get(t.key);if(!p){missing++;const init=pp.filter(p=>!staticReason(p,t)).length,now=pp.filter(p=>!staticReason(p,t)&&!conflict(p,t,new Map([[p.key,occ.get(p.key)] ]))).length;verified.set(t.key,{check:'缺班',note:init===0?'初篩合格 0 人（休假／勤務資格等限制）':`初篩合格 ${init} 人；其他班次排入後可接班 ${now} 人（仍可能透過重新調整解決）`});continue;}
-  const reason=staticReason(p,t)||conflict(p,t,new Map([[p.key,occupiedExcept(sol,p,t)]]));const check=reason?'違規':'通過';verified.set(t.key,{check,note:reason||''});if(reason)issues.push(`${dateText(t.day)} ${names[pool]} ${t.num} 班 ${p.name}：${reason}`);
+  const reason=staticReason(p,t)||forcedAwareConflict(p,t,occupiedExcept(sol,p,t)),ex=!reason&&forcedShifts[t.key]?.id===p.id?forcedShifts[t.key]:null;
+  const check=reason?'違規':ex?'例外':'通過';verified.set(t.key,{check,note:reason||(ex?`例外補人（${ex.rule||'規則例外'}；核准：${ex.by||'—'}）`:'')});if(reason)issues.push(`${dateText(t.day)} ${names[pool]} ${t.num} 班 ${p.name}：${reason}`);
  }
  Object.assign(sol,{occupied:occ,done,hrs,harshN:hn,harshM:hm,verified,issues,missing,stats:pp.map(p=>({p,count:done.get(p.key),hours:hrs.get(p.key),night:hn.get(p.key),noon:hm.get(p.key),meal:p.mealCredit,carry:p.carry,goal:sol.goals.get(p.key)||0,target:sol.targets.get(p.key)||0}))});
 }
 function applyAssign(){if(!$('assignOperator').value.trim()){$('assignInfo').textContent='請填寫本次操作者，再確認異動。';$('assignOperator').focus();return;}if(!allowFreshEdit())return;if(!assignKey||!last)return;const pool=assignKey.split(':')[0],sol=last.solutions[pool],t=sol.tasks.find(x=>x.key===assignKey),key=$('assignPicker').value,p=last.m.staff[pool].find(p=>p.key===key);if(!p||!t)return;
- if(staticReason(p,t)||conflict(p,t,new Map([[p.key,occupiedExcept(sol,p,t)]]))){$('assignInfo').textContent='這個人剛好不符合勤務限制，無法指定。';return;}
- const old=sol.res.get(t.key),hadPin=Object.prototype.hasOwnProperty.call(pinnedShifts,t.key),oldPin=pinnedShifts[t.key];
+ if(staticReason(p,t)||forcedAwareConflict(p,t,occupiedExcept(sol,p,t))){$('assignInfo').textContent='這個人剛好不符合勤務限制，無法指定。';return;}
+ const old=sol.res.get(t.key),hadPin=Object.prototype.hasOwnProperty.call(pinnedShifts,t.key),oldPin=pinnedShifts[t.key],oldForced={...forcedShifts};
  const previousRef=scheduleReferenceCode();
- sol.res.set(t.key,p);pinnedShifts[t.key]=p.id;recountSolution(sol,pool);
+ sol.res.set(t.key,p);pinnedShifts[t.key]=p.id;pruneForced(sol);recountSolution(sol,pool);
  try{verifyOptimization(last.m,last.solutions,pinnedShifts);}
- catch(e){sol.res.set(t.key,old);if(hadPin)pinnedShifts[t.key]=oldPin;else delete pinnedShifts[t.key];recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;}
+ catch(e){sol.res.set(t.key,old);if(hadPin)pinnedShifts[t.key]=oldPin;else delete pinnedShifts[t.key];forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;}
  const changes=[{pool,day:t.day,num:t.num,before:old?.id||null,after:p.id}];
  appendChangeLog('人工指定固定',changes,{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim(),beforeRef:previousRef,afterRef:scheduleReferenceCode()});
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
@@ -7235,7 +7368,7 @@ function initEasyUX(){
   area.addEventListener('touchstart',e=>{if(e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY;}else x0=null;},{passive:true});
   area.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
    if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const b=$(dx<0?'nextDay':'prevDay');if(b&&!b.disabled)b.click();}},{passive:true});}
- $('assignSave').onclick=applyAssign;$('assignUnlock').onclick=unlockAssignment;$('assignClear').onclick=clearAssignment;
+ $('assignSave').onclick=applyAssign;$('assignUnlock').onclick=unlockAssignment;$('assignClear').onclick=clearAssignment;$('assignForcedCancel').onclick=cancelForce;
  $('assignCancel').onclick=()=>{$('assignPanel').classList.add('hidden');assignKey=null;};
  $('assignAll').onchange=showSwapOptions;
  $('assignPicker').addEventListener('change',()=>{$('assignAll').value='';$('assignSwaps').hidden=true;});
@@ -7253,6 +7386,7 @@ $('shareLink').onclick=copyRosterLink;$('shareLinkSend').onclick=sendRosterLink;
   precisionStopAll=false;
   if(offlineJobs.size||progressOwner||scheduleBusy){$('offlineReport').textContent='請先完成目前的排班作業。';return;}
   if(!last||!allowFreshEdit()||loadedSig!==currentInputSig()){$('offlineReport').textContent='請先建立有效的本月班表。';return;}
+  if(!forcedGuard())return;
   const view=openProgress(activeMonth+' 精算（大門＋安官同時進行）','停止並查看班表',()=>{precisionStopAll=true;stopOffline('已停止精算，已保留通過巡檢的班表。');});
   const frac={door:0,officer:0},text={};
   const group={view,paint:(pool,f,t)=>{frac[pool]=f;text[pool]=t;paintProgress(view,100*(frac.door+frac.officer)/2,(text.door||'大門準備中')+'｜'+(text.officer||'安官準備中'));}};

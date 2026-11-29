@@ -52,6 +52,29 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
 }
+// 例外補人（經核准）：例外班 X 與核准的配對班之間不算違規，其他一律照規則。
+// own＝此人除了 t 以外的班（含上月）。檢查方式：不含例外班時全部合規；每個例外班加上「不是核准配對」的班也合規。
+function forcedAwareConflict(p,t,own,forced=forcedShifts){
+ const X=new Set([t,...own].filter(u=>!u.hist&&forced[u.key]&&forced[u.key].id===p.id).map(u=>u.key));
+ const check=list=>conflict(p,t,new Map([[p.key,list]]));
+ if(!X.size)return check(own);
+ if(X.has(t.key)){const ok=new Set(forced[t.key].partners||[]);return check(own.filter(u=>!ok.has(u.key)&&!X.has(u.key)));}
+ const plain=check(own.filter(u=>!X.has(u.key)));if(plain)return plain;
+ for(const k of X){const ok=new Set(forced[k].partners||[]);if(ok.has(t.key))continue;
+  const why=check(own.filter(u=>u.key===k||(!X.has(u.key)&&!ok.has(u.key))));if(why)return why;}
+ return '';
+}
+// 例外補人要核准的配對：此人哪些班和 X 一起會違規（取最少的一組，優先時間最近的班）
+function forcedPartners(p,t,own,forced=forcedShifts){
+ const base=own.filter(u=>!(forced[u.key]&&forced[u.key].id===p.id&&!u.hist)),bad=keep=>!!conflict(p,t,new Map([[p.key,base.filter(u=>!keep.has(u.key))]]));
+ const set=new Set(base.filter(u=>conflict(p,t,new Map([[p.key,[u]]]))).map(u=>u.key));
+ const near=base.slice().sort((a,b)=>Math.abs(a.day-t.day)-Math.abs(b.day-t.day)||Math.abs(a.start-t.start)-Math.abs(b.start-t.start));
+ for(const u of near){if(!bad(set))break;set.add(u.key);}
+ for(const k of [...set].reverse()){set.delete(k);if(bad(set))set.add(k);}
+ return [...set];
+}
+function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
+function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
 function calcGoals(m,pool,staticOpts){
  const people=m.staff[pool],count=m.tasks[pool].length;
  const weights=people.map(p=>Math.max(0,staticOpts.get(p.key)||0)*p.weight);

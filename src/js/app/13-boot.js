@@ -41,7 +41,7 @@ function initEasyUX(){
   area.addEventListener('touchstart',e=>{if(e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY;}else x0=null;},{passive:true});
   area.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
    if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const b=$(dx<0?'nextDay':'prevDay');if(b&&!b.disabled)b.click();}},{passive:true});}
- $('assignSave').onclick=applyAssign;$('assignUnlock').onclick=unlockAssignment;$('assignClear').onclick=clearAssignment;
+ $('assignSave').onclick=applyAssign;$('assignUnlock').onclick=unlockAssignment;$('assignClear').onclick=clearAssignment;$('assignForcedCancel').onclick=cancelForce;
  $('assignCancel').onclick=()=>{$('assignPanel').classList.add('hidden');assignKey=null;};
  $('assignAll').onchange=showSwapOptions;
  $('assignPicker').addEventListener('change',()=>{$('assignAll').value='';$('assignSwaps').hidden=true;});
@@ -59,6 +59,7 @@ $('shareLink').onclick=copyRosterLink;$('shareLinkSend').onclick=sendRosterLink;
   precisionStopAll=false;
   if(offlineJobs.size||progressOwner||scheduleBusy){$('offlineReport').textContent='請先完成目前的排班作業。';return;}
   if(!last||!allowFreshEdit()||loadedSig!==currentInputSig()){$('offlineReport').textContent='請先建立有效的本月班表。';return;}
+  if(!forcedGuard())return;
   const view=openProgress(activeMonth+' 精算（大門＋安官同時進行）','停止並查看班表',()=>{precisionStopAll=true;stopOffline('已停止精算，已保留通過巡檢的班表。');});
   const frac={door:0,officer:0},text={};
   const group={view,paint:(pool,f,t)=>{frac[pool]=f;text[pool]=t;paintProgress(view,100*(frac.door+frac.officer)/2,(text.door||'大門準備中')+'｜'+(text.officer||'安官準備中'));}};

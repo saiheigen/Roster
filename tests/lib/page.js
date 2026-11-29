@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
 const ANCHOR = "let last=null,currentPool='door',missingOnly=false;";
 const HOOK = ANCHOR + "window.__kit={get last(){return last},staticReason,conflict," +
   "audit:()=>independentScheduleAudit(last.m,last.solutions,{}),recount:recountSolution," +
-  "auditOf:sol=>independentScheduleAudit(last.m,sol,{})};";
+  "auditOf:sol=>independentScheduleAudit(last.m,sol,{})," +
+  "forced:()=>forcedShifts,setForced:v=>{forcedShifts=v},shiftConflict:(p,t,own)=>forcedAwareConflict(p,t,own),forcedPartners:(p,t,own)=>forcedPartners(p,t,own)};";
 
 function instrument(htmlPath, edits = []) {
   let s = fs.readFileSync(htmlPath, 'utf8');
@@ -117,7 +118,7 @@ async function selfTest(page) {
 async function dumpSchedule(page) {
   return page.evaluate(() => {
     const l = window.__kit.last; if (!l) return null;
-    const out = { shiftRules: GUARD_SHIFT_RULES, eventRules: GUARD_EVENT_RULES, audit: window.__kit.audit() };
+    const out = { shiftRules: GUARD_SHIFT_RULES, eventRules: GUARD_EVENT_RULES, audit: window.__kit.audit(), forced: window.__kit.forced ? JSON.parse(JSON.stringify(window.__kit.forced())) : {} };
     for (const pool of ['door', 'officer']) {
       const sol = l.solutions[pool];
       out[pool] = {

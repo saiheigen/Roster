@@ -1,7 +1,7 @@
 
 'use strict';
 // v6.8.1 · 唯讀檢查器的依賴由工作台傳入；兩套檢查各自判斷結果。
-function createScheduleAudit({slots, weekday, dateText}){
+function createScheduleAudit({slots, weekday, dateText, forced}){
 // v6.1: independent output-only audit. It never chooses a candidate or changes assignments.
 // The checks below are intentionally written separately from staticReason()/conflict().
 function independentScheduleAudit(model,solutions,pins={},previousSundayRule=false,previousTwoDayRule=false){
@@ -9,6 +9,7 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
  if(!model||!solutions?.door||!solutions?.officer){add('班表資料不完整');return out;}
  const actualNames={door:'大門',officer:'安官'};
  const wday=d=>new Date(d*86400000).getUTCDay();
+ const exceptions=()=>(typeof forced==='function'&&forced())||{};
  for(const pool of ['door','officer']){
   const shifts=solutions[pool].tasks||[],rows=slots[pool],people=model.staff[pool]||[],map=new Map(people.map(p=>[p.key,p]));
   const got=new Set(),assignments=new Map(people.map(p=>[p.key,[...(p.history||[])]]));
@@ -48,6 +49,16 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
   for(const [pkey,all] of assignments){
    const p=map.get(pkey),current=all.filter(t=>!t.hist),sum=current.reduce((n,t)=>n+t.dur,0),s=statRows.get(pkey);
    if(!s||s.count!==current.length||s.hours!==sum)add(actualNames[pool]+' '+p.id+' 個人班數或時數統計不一致');
+   // 例外補人：核准的例外班只和核准的配對班互相豁免。分組檢查：①拿掉所有例外班；②每個例外班配上此人「非核准配對」的其他班。
+   const approved=exceptions(),excepted=current.filter(t=>approved[t.key]&&approved[t.key].id===p.id);
+   if(!excepted.length){personRules(p,all);continue;}
+   personRules(p,all.filter(t=>excepted.indexOf(t)<0));
+   for(const x of excepted){
+    const allowedPair=approved[x.key].partners||[];
+    personRules(p,all.filter(t=>t===x||(excepted.indexOf(t)<0&&allowedPair.indexOf(t.key)<0)));
+   }
+  }
+  function personRules(p,all){
    const dayGroups=new Map();for(const t of all){if(!dayGroups.has(t.day))dayGroups.set(t.day,[]);dayGroups.get(t.day).push(t);}
    for(const [day,group] of dayGroups){
     

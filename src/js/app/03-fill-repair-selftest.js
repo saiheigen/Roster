@@ -501,6 +501,15 @@ function runRuleSelfTests(){
  c('離單位前一日不因停用禁排',!staticReason(retired,t(d-1,6)));
  c('缺少停用設定仍可正常判定',!staticReason(mk(),t(d,6)));
  c('日期校驗不接受不存在的日期',dateDisplaySafe('2026-02-30')!=='2026-02-30');
+ {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
+  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
+  const forced={[X.key]:{id:w.id,partners:[Y.key]}};
+  c('例外補人：前提——X 與 Y 一般判定為違規',!!conflict(w,X,new Map([[w.key,[Y]]])));
+  c('例外補人：核准的 X 與 Y 互不違規（兩個方向）',!forcedAwareConflict(w,X,[Y],forced)&&!forcedAwareConflict(w,Y,[X],forced));
+  c('例外補人：未核准的 Z 與 X 仍違規',!!conflict(w,Z,new Map([[w.key,[Y]]]))===false&&!!forcedAwareConflict(w,Z,[X,Y],forced)&&!!forcedAwareConflict(w,X,[Y,Z],forced));
+  c('例外補人：只對核准的那個人有效',!!forcedAwareConflict(other,X,[Y],forced));
+  c('例外補人：核准配對只取真正衝突的班',JSON.stringify(forcedPartners(w,X,[Y,far],{}))===JSON.stringify([Y.key]));
+ }
 
  const failed=checks.filter(x=>!x.pass);$('ruleSelfTestResult').textContent=checks.map(x=>(x.pass?'✓ ':'✗ ')+x.name).join('\n')+`\n\n${checks.length-failed.length}/${checks.length} 項通過。${failed.length?'請勿將本系統用作正式排班':'仍須用真實規章與獨立資料另行驗收'}`;
  $('ruleSelfTestResult').style.color=failed.length?'#a33c3c':'#336e65';return {total:checks.length,passed:checks.length-failed.length,failed:failed.map(x=>x.name)};

@@ -47,7 +47,20 @@ function verifySchedule(dump) {
       if (p.kitchen) add('kitchen', t.who);
       for (const e of p.events) if (eventBlocks(E, e, task, pool)) add('event:' + e.type, `${t.who} day ${t.day} #${t.num}`);
     }
-    for (const [who, list] of own) {
+    // 例外補人（經核准）：例外班只和核准的配對班互相豁免。分成幾份清單各自檢查：
+    // 拿掉全部例外班的清單；每個例外班＋此人不是核准配對的其他班。
+    const forced = dump.forced || {}, keyOf = t => `${pool}:${t.day}:${t.num}`;
+    const views = (who, list) => {
+      const mine = list.filter(t => !t.hist && forced[keyOf(t)] && forced[keyOf(t)].id === who);
+      if (!mine.length) return [list];
+      const out = [list.filter(t => !mine.includes(t))];
+      for (const x of mine) {
+        const ok = new Set(forced[keyOf(x)].partners || []);
+        out.push(list.filter(t => t === x || (!mine.includes(t) && !ok.has(keyOf(t)))));
+      }
+      return out;
+    };
+    for (const [who, all] of own) for (const list of views(who, all)) {
       const cur = list.filter(t => !t.hist);
       const byDay = new Map();
       for (const t of list) { if (!byDay.has(t.day)) byDay.set(t.day, []); byDay.get(t.day).push(t); }
@@ -88,7 +101,8 @@ function verifySchedule(dump) {
       }
     }
   }
-  return problems;
+  const seen = new Set();
+  return problems.filter(x => { const k = x.kind + '|' + x.detail; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 function holidayImbalance(dump, pool) {

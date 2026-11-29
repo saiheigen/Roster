@@ -3,7 +3,7 @@ function readonlyPayload(){
  const result={format:'guard-readonly-snapshot-v1',month:activeMonth,createdAt:new Date().toISOString(),status:isLocked()?'archived':'draft',reference:scheduleReferenceCode(),ambiguous:{door:[],officer:[]}};
  for(const pool of ['door','officer'])result[pool]=last.solutions[pool].tasks.slice().sort((a,b)=>a.day-b.day||a.num-b.num).map(t=>{
   const p=last.solutions[pool].res.get(t.key);
-  return {d:dateText(t.day),n:t.num,t:fmt(t),rank:p?.rank||'',nm:p?.name||'',h:t.dur,night:!!night(t),noon:!!noon(t)};
+  return {d:dateText(t.day),n:t.num,t:fmt(t),rank:p?.rank||'',nm:p?.name||'',h:t.dur,night:!!night(t),noon:!!noon(t),ex:forcedHeld(last.solutions[pool],t.key)};
  });
   for(const pool of ['door','officer']){
    const counts=new Map();for(const p of last.m.staff[pool])counts.set(p.name,(counts.get(p.name)||0)+1);
@@ -158,7 +158,7 @@ ${'<'}scr${"ipt"}>
   for(const r of entries){const card=add(host,'div','shift'+(r.nm?'':' empty'));
    const clock=add(card,'div','time',r.t);add(clock,'small','',term?r.d+' · 第 '+r.n+' 班':'第 '+r.n+' 班');
    const person=add(card,'div','name',r.nm||'⚠ 尚未排人');add(person,'small','',r.rank||'待補人員');
-   add(card,'span','tag'+(r.nm?'':' miss'),r.nm?'已安排':'缺班');
+   add(card,'span','tag'+(r.nm?'':' miss'),r.nm?(r.ex?'例外補人':'已安排'):'缺班');
   }
  }
  byId('door').onclick=function(){pool='door';byId('door').classList.add('active');byId('officer').classList.remove('active');render();};
@@ -276,12 +276,12 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.11','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.12','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){
    if(r.d!==prev){rows.push('',r.d);prev=r.d;}
-   rows.push(`${r.t}　${r.rank? r.rank+'　':''}${r.nm||'【缺班】'}`);
+   rows.push(`${r.t}　${r.rank? r.rank+'　':''}${r.nm||'【缺班】'}${r.ex?'（例外）':''}`);
   }
  }
  rows.push('','※ 僅限核准的環境內閱覽，資料異動後請重新產生。');return rows.join('\n');

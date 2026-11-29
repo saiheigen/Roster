@@ -1,7 +1,8 @@
 // #region 月份版本、備份與還原
 const autoKey='guard-offline-autosave-v5';
 let appStore={format:'guard-offline-v5',global:{},months:{},activeMonth:todayMonth(),updatedAt:'',nextIds:{door:1,officer:1},lifecycle:{},lastManualBackupAt:''};
-let activeMonth=todayMonth(),pinnedShifts={},loadedSig='';
+let activeMonth=todayMonth(),pinnedShifts={},forcedShifts={},loadedSig='';
+// 例外補人：forcedShifts[班次key]={id,partners:[核准可以違規配對的此人其他班],rule,by(核准人),reason,op(操作者),at}
 let autoSaveReady=false,autoSaveTimer=null,undoState=null,undoTimer=null,unlockArmed=false,unlockTimer=null;
 const textSig=obj=>{let s=JSON.stringify(obj),n=2166136261;for(let i=0;i<s.length;i++)n=Math.imul(n^s.charCodeAt(i),16777619);return (n>>>0).toString(16);};
 // v6.4.1: the approval is scoped to one month and the exact suspicious date records.
@@ -93,7 +94,7 @@ function cacheCurrentSchedule(month=activeMonth){
  if(appStore.months[month]?.needsRuleRepair&&loadedSig&&loadedSig===currentInputSig()&&!auditCurrentAssignments(build()).length)delete appStore.months[month].needsRuleRepair;
  appStore.months[month]={...(appStore.months[month]||{}),
   schedule:Object.fromEntries(['door','officer'].map(pool=>[pool,last.solutions[pool].tasks.map(t=>[t.day,t.num,last.solutions[pool].res.get(t.key)?.id||null])])),
-  pins:{...pinnedShifts},scheduleRules:last.scheduleRules,inputSig:loadedSig,
+  pins:{...pinnedShifts},forced:{...forcedShifts},scheduleRules:last.scheduleRules,inputSig:loadedSig,
   proof:{...(appStore.months[month]?.proof||{}),...Object.fromEntries(['door','officer'].map(p=>[p,precisionSnapshots[p]]).filter(([,v])=>v&&v.done&&v.month===month))},
   goals:Object.fromEntries(['door','officer'].map(pool=>[pool,last.solutions[pool].stats.map(s=>[s.p.id,s.goal,s.count,s.meal])])),
   updatedAt:new Date().toISOString()
@@ -107,6 +108,7 @@ function checkHistoricalRosterRefs(backup){
   for(const [month,item] of Object.entries(backup.months||{})){
    const saved=new Set((item?.schedule?.[pool]||[]).map(row=>row[2]).filter(Boolean));
    Object.entries(item?.pins||{}).filter(([key])=>key.startsWith(pool+':')).forEach(([key,id])=>{if(id)saved.add(id);});
+   Object.entries(item?.forced||{}).filter(([key])=>key.startsWith(pool+':')).forEach(([,f])=>{if(f?.id)saved.add(f.id);});
    for(const id of saved)if(!current.has(id))errors.push(month+' '+names[pool]+' '+id);
   }
  }
@@ -286,7 +288,7 @@ function emptySolution(m,pool,saved){
 }
 function restoreMonthResult(strict=false){
  loadMonthSettings();last=null;$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
- const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};
+ const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};forcedShifts={...(item?.forced||{})};
  if(!item?.schedule){loadedSig='';refreshDashboard();return;}
  try{const m=build();if(m.errors.length)throw Error(m.errors.slice(0,2).join('、'));
   const solutions={door:emptySolution(m,'door',item.schedule.door),officer:emptySolution(m,'officer',item.schedule.officer)};
@@ -339,6 +341,12 @@ function validateBackupMonthShapes(backup){
    if(!match)throw Error(month+' 的人工固定班次格式無效');
    const pool=match[1],day=Number(match[2]),num=Number(match[3]);
    if(day<first||day>last||!slots[pool].some(t=>t.num===num)||!available[pool].has(id))throw Error(month+' 的人工固定班次參照無效：'+k);
+  }
+  for(const [k,f] of Object.entries(item.forced||{})){
+   const match=/^(door|officer):(-?\d+):(\d+)$/.exec(k);
+   if(!match||!f||typeof f!=='object'||!Array.isArray(f.partners||[]))throw Error(month+' 的例外補人格式無效');
+   const pool=match[1],day=Number(match[2]),num=Number(match[3]);
+   if(day<first||day>last||!slots[pool].some(t=>t.num===num)||!available[pool].has(f.id))throw Error(month+' 的例外補人參照無效：'+k);
   }
  }
  return true;
@@ -411,10 +419,11 @@ function clearMonthSchedule(confirming=false){
  stopOffline('');
  const previous=appStore.months[month],previousResult=last,previousSig=loadedSig;
  const cleared={...previous,pins:{...pinnedShifts},updatedAt:new Date().toISOString()};
- delete cleared.schedule;delete cleared.goals;delete cleared.inputSig;delete cleared.needsRuleRepair;
+ delete cleared.schedule;delete cleared.goals;delete cleared.inputSig;delete cleared.needsRuleRepair;delete cleared.forced;
+ const previousForced=forcedShifts;forcedShifts={};
  appStore.months[month]=cleared;last=null;loadedSig='';
  if(!saveAutoNow()){
-  appStore.months[month]=previous;last=previousResult;loadedSig=previousSig;
+  appStore.months[month]=previous;last=previousResult;loadedSig=previousSig;forcedShifts=previousForced;
   refreshDashboard();
   closeClearMonthPrompt('清除未能存檔，'+month+' 班表已保留。'+$('autoSaveStatus').textContent);return;
  }
@@ -499,7 +508,7 @@ function initAutoSave(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&vault&&autoSaveTimer!==null)saveAutoNow();});
  updateBackupUI();refreshDashboard();
 }
-function beforeDelete(){return {data:raw(),schedule:last,step:currentStep,pins:{...pinnedShifts},months:JSON.parse(JSON.stringify(appStore.months)),lifecycle:{...(appStore.lifecycle||{})},inputSig:loadedSig,month:activeMonth};}
+function beforeDelete(){return {data:raw(),schedule:last,step:currentStep,pins:{...pinnedShifts},forced:{...forcedShifts},months:JSON.parse(JSON.stringify(appStore.months)),lifecycle:{...(appStore.lifecycle||{})},inputSig:loadedSig,month:activeMonth};}
 function offerUndo(snapshot,description){
  undoState=snapshot;$('undoText').textContent=description;$('undoToast').classList.remove('hidden');
  if(undoTimer!==null)clearTimeout(undoTimer);
@@ -508,7 +517,7 @@ function offerUndo(snapshot,description){
 $('undoDelete').onclick=()=>{
  if(!undoState)return;
  const snapshot=undoState;undoState=null;if(undoTimer!==null)clearTimeout(undoTimer);$('undoToast').classList.add('hidden');
- put(snapshot.data);activeMonth=snapshot.month;appStore.activeMonth=activeMonth;$('monthTop').value=activeMonth;last=snapshot.schedule;loadedSig=snapshot.inputSig;pinnedShifts=snapshot.pins;appStore.months=snapshot.months;appStore.lifecycle=snapshot.lifecycle||{};
+ put(snapshot.data);activeMonth=snapshot.month;appStore.activeMonth=activeMonth;$('monthTop').value=activeMonth;last=snapshot.schedule;loadedSig=snapshot.inputSig;pinnedShifts=snapshot.pins;forcedShifts=snapshot.forced||{};appStore.months=snapshot.months;appStore.lifecycle=snapshot.lifecycle||{};
  editingLine=null;cancelPersonEdit();refreshUX();rosterDisplay();renderRecordEditor();
  if(last){render();$('noResults').classList.add('hidden');}else{$('results').classList.add('hidden');$('noResults').classList.remove('hidden');}
  saveAutoNow();$('personStatus').textContent='✅ 已撤銷刪除，資料恢復。';$('recordStatus').textContent='✅ 已撤銷刪除，資料恢復。';

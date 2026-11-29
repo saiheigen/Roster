@@ -2,6 +2,7 @@
 async function runSchedule(reviewedModel){
  if(scheduleBusy){setStatus('排班正在運算，請勿重複啟動。','warn');return;}
  if(!allowScheduleChange())return;
+ if(!forcedGuard())return;
 
  const previousLast=last,previousSig=loadedSig;
  const btn=$('run'),m=reviewedModel||reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed())return;
@@ -362,6 +363,7 @@ function updateMathProofMessage(text,good=false){const el=$('minimalMathStatus')
 async function minimalPreview(){
  if(scheduleBusy||repairBusy||minimalBusy)return;
  if(!allowScheduleChange())return;
+ if(!forcedGuard())return;
  minimalBusy=true;$('minimalStart').disabled=true;
  $('minimalStatus').textContent='正在核對資料並準備精修…';
  updateMathProofMessage('正在嘗試離線精確搜尋。有限額度內可證明最少改動；超額時自動保留智慧修復結果。');
