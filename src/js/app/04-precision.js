@@ -193,7 +193,7 @@ function qualityItems(){
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],p=proofFor(pool),n=names[pool],l1=pool==='door'?2:1;
-  {const k=forcedCount(sol);if(k)items.push(['info',n+'有 '+k+' 班例外補人（經核准，班表上標示「例外」；重新排班或精算前要先取消）',false]);}
+  {const k=forcedCount(sol);if(k)items.push(['info',n+'有 '+k+' 班強制補人（班表上標示「例外」；重新排班或精算前要先取消）',false]);}
   if(sol.missing)items.push(['bad',n+'缺 '+sol.missing+' 班'+(p&&p.proven>=1?'（已證明是目前人力與規則下的最少值，需增加人力或調整規則；在班表頁按「本月缺 '+sol.missing+' 班」可看每一班沒人能排的原因，「人力缺口試算」列出怎麼補最有效）':''),!p||p.proven<1]);
   if(!p){items.push(['warn',n+'尚未完成精算證明',true]);}
   else if(p.proven>=p.total)items.push(['ok',n+'：'+p.total+' 項目標全部已證明最優',false]);

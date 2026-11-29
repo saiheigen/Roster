@@ -52,7 +52,7 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
 }
-// 例外補人（經核准）：例外班 X 與核准的配對班之間不算違規，其他一律照規則。
+// 強制補人（例外）：例外班 X 不檢查個人限制（在 recountSolution 處理）；X 與核准的配對班之間不算違規，其他一律照規則。
 // own＝此人除了 t 以外的班（含上月）。檢查方式：不含例外班時全部合規；每個例外班加上「不是核准配對」的班也合規。
 function forcedAwareConflict(p,t,own,forced=forcedShifts){
  const X=new Set([t,...own].filter(u=>!u.hist&&forced[u.key]&&forced[u.key].id===p.id).map(u=>u.key));

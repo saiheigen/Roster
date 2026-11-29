@@ -23,7 +23,9 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
    if(!p){missed++;continue;}
    if(map.get(p.key)!==p){add('人員身分或勤務類別不符：'+t.key);continue;}
    assignments.get(p.key).push(t);
-   for(const e of (p.events||[])){
+   // 強制補人（例外）的那一班不檢查休假、勤務資格等個人限制
+   const waivedHere=exceptions()[t.key]&&exceptions()[t.key].id===p.id;
+   if(!waivedHere)for(const e of (p.events||[])){
     const d=t.day,anchor={S:e.start,E:e.end};
     let blocked=false;
     for(const rule of (GUARD_EVENT_RULES[e.type]||[])){
@@ -41,8 +43,8 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
     }
     if(blocked)add(actualNames[pool]+' '+dateText(d)+' '+p.id+' 不符合'+e.type+'禁排');
    }
-   if(p.inactiveFrom!==null&&p.inactiveFrom!==undefined&&t.day>=p.inactiveFrom)add(actualNames[pool]+' '+p.id+' 離單位生效日後仍被排班');
-   if(p.kitchen)add(actualNames[pool]+' '+p.id+' 是固定伙房人員');
+   if(!waivedHere&&p.inactiveFrom!==null&&p.inactiveFrom!==undefined&&t.day>=p.inactiveFrom)add(actualNames[pool]+' '+p.id+' 離單位生效日後仍被排班');
+   if(!waivedHere&&p.kitchen)add(actualNames[pool]+' '+p.id+' 是固定伙房人員');
   }
   if(missed!==solutions[pool].missing)add(actualNames[pool]+' 缺班計數和實際班表不一致');
   const statRows=new Map((solutions[pool].stats||[]).map(st=>[st.p.key,st]));

@@ -43,6 +43,8 @@ function verifySchedule(dump) {
       if (!p) { add('unknown-person', t.who); continue; }
       const task = { ...t, pool, hist: false };
       own.get(t.who).push(task);
+      // 強制補人（例外）的班不檢查個人限制
+      if (dump.forced && dump.forced[t.key] && dump.forced[t.key].id === t.who) continue;
       if (p.inactiveFrom != null && t.day >= p.inactiveFrom) add('inactive', `${t.who} ${t.day}`);
       if (p.kitchen) add('kitchen', t.who);
       for (const e of p.events) if (eventBlocks(E, e, task, pool)) add('event:' + e.type, `${t.who} day ${t.day} #${t.num}`);

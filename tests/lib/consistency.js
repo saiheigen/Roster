@@ -49,7 +49,8 @@ async function mutateInPage(page, { trials, seed }) {
         for (const t of sol.tasks) {
           const p = sol.res.get(t.key); if (!p || bad.has(p.id)) continue;
           const others = own.get(p.key).filter(x => x !== t);
-          if (K.staticReason(p, t) || (K.shiftConflict ? K.shiftConflict(p, t, others) : K.conflict(p, t, new Map([[p.key, others]])))) bad.add(p.id);
+          const waived = K.forced && K.forced()[t.key] && K.forced()[t.key].id === p.id;
+          if ((!waived && K.staticReason(p, t)) || (K.shiftConflict ? K.shiftConflict(p, t, others) : K.conflict(p, t, new Map([[p.key, others]])))) bad.add(p.id);
         }
         // 讓巡檢的「班數統計、缺班數」比對通過（這兩項不是本測試要比的規則）
         sol.missing = missing;
@@ -72,7 +73,7 @@ async function mutateInPage(page, { trials, seed }) {
   }, { trials, seed });
 }
 
-// 例外補人：在合法班表上挑幾班，改給「個人資格可以、但和自己其他班衝突」的人，並登記為核准例外（含核准配對）。
+// 強制補人：在合法班表上挑幾班，改給「有個人限制或和自己其他班衝突」的人，並登記為例外（含核准配對）。
 // 之後的隨機改壞照常進行，三套判定都必須以同樣方式豁免核准的配對、照常抓其他違規。
 async function injectForced(page, { count = 6, seed = 7 } = {}) {
   return page.evaluate(({ count, seed }) => {
@@ -84,10 +85,11 @@ async function injectForced(page, { count = 6, seed = 7 } = {}) {
       const pool = r() < 0.5 ? 'door' : 'officer', sol = last.solutions[pool], t = sol.tasks[Math.floor(r() * sol.tasks.length)];
       if (forced[t.key]) continue;
       const p = m.staff[pool][Math.floor(r() * m.staff[pool].length)];
-      if (sol.res.get(t.key) === p || K.staticReason(p, t)) continue;
+      if (sol.res.get(t.key) === p) continue;
       const own = [...p.history, ...sol.tasks.filter(u => u.key !== t.key && sol.res.get(u.key) === p)];
-      if (!K.conflict(p, t, new Map([[p.key, own]]))) continue;
-      forced[t.key] = { id: p.id, partners: K.forcedPartners(p, t, own) };
+      const fixed = !!K.staticReason(p, t), clash = !!K.conflict(p, t, new Map([[p.key, own]]));
+      if (!fixed && !clash) continue;
+      forced[t.key] = { id: p.id, partners: clash ? K.forcedPartners(p, t, own) : [] };
       sol.res.set(t.key, p); made++;
     }
     K.setForced(forced);

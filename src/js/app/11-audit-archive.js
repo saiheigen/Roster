@@ -24,8 +24,8 @@ function showIndependentAudit(){
 
 function forcedSummary(){
  if(!last)return '';const rows=[];
- for(const pool of ['door','officer']){const sol=last.solutions[pool];for(const t of sol.tasks)if(forcedHeld(sol,t.key)){const f=forcedShifts[t.key];rows.push(`• ${dateText(t.day).slice(5)} ${names[pool]} ${fmt(t)} ${sol.res.get(t.key).name}：${f.rule}（核准：${f.by}；${f.reason}）`);}}
- return rows.length?`\n另有 ${rows.length} 班經核准的例外補人（不算違規）：\n`+rows.join('\n'):'';
+ for(const pool of ['door','officer']){const sol=last.solutions[pool];for(const t of sol.tasks)if(forcedHeld(sol,t.key)){const f=forcedShifts[t.key];rows.push(`• ${dateText(t.day).slice(5)} ${names[pool]} ${fmt(t)} ${sol.res.get(t.key).name}：${f.rule}${f.by?'（核准：'+f.by+'）':''}${f.reason?'；'+f.reason:''}`);}}
+ return rows.length?`\n另有 ${rows.length} 班強制補人（例外，不算違規）：\n`+rows.join('\n'):'';
 }
 function recalcAudit(){if(last?.solutions?.door&&last?.solutions?.officer)last.auditIssues=independentScheduleAudit(last.m,last.solutions,pinnedShifts);}
 function verifyOptimization(m,solutions,pins,priorMissing=null){

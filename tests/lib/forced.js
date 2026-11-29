@@ -1,10 +1,10 @@
 'use strict';
-// 例外補人（經核准）：
+// 強制補人（例外）：
 //   1. 只能補缺班：清空一班後，從「全部人員」選一位個人資格可以、但和自己其他班衝突的人 → 出現例外補人區塊；
-//   2. 沒填核准人或原因不能補；
+//   2. 沒填操作者不能補（核准人、原因可不填）；
 //   3. 補上後：班表標示「例外」、巡檢與獨立驗算都通過（驗算拿掉例外登記時會抓到違規，證明真的有豁免）、寫入變更紀錄；
 //   4. 重新整理頁面後例外仍在、仍通過巡檢；
-//   5. 已經有人的班、或休假等個人限制，都不提供例外補人；
+//   5. 已經有人的班也提供強制補人；休假等個人限制也能強制補，補上後巡檢與驗算都通過；
 //   6. 取消例外補人 → 變回缺班；
 //   7. 有例外補人時按一鍵排班 → 先詢問並取消例外，再排班。
 const { verifySchedule } = require('./verify');
@@ -50,37 +50,47 @@ async function forcedFlow(K, target) {
     ok('清空一班當作缺班', !!key, key || '找不到可以清空的班');
     if (!key) throw Error('沒有缺班可測');
     const X = await pickPerson(key, 'conflict');
-    ok('缺班選了「和自己其他班衝突」的人：出現例外補人', X && X.offer, X ? `${X.id}：${X.text.slice(0, 80)}` : '找不到這樣的人');
+    ok('缺班選了「和自己其他班衝突」的人：出現強制補人', X && X.offer, X ? `${X.id}：${X.text.slice(0, 80)}` : '找不到這樣的人');
     if (!X || !X.offer) throw Error('沒有例外補人區塊');
-    const msg = await force('測試', '', '');
-    ok('沒填核准人與原因不能補', /核准人與原因/.test(msg) && await page.evaluate(k => !window.__kit.last.solutions.door.res.get(k), key), msg);
-    await force('測試', '測試連長', '本月休假人數過多');
+    const msg = await force('', '', '');
+    ok('沒填操作者不能補', /本次操作者/.test(msg) && await page.evaluate(k => !window.__kit.last.solutions.door.res.get(k), key), msg);
+    await force('測試', '', '');
     const dump = await K.dumpSchedule(page), v = verifySchedule(dump);
     const strict = verifySchedule({ ...dump, forced: {} });
     const t = dump.door.tasks.find(x => x.key === key);
     const card = await page.evaluate(k => { const b = document.querySelector(`[data-assign="${k}"]`), c = b && b.closest('.shift-card'); return c ? { forced: c.classList.contains('forced'), text: c.textContent } : null; }, key);
-    const logged = await page.evaluate(() => Object.values(localStorage).some(v => String(v).includes('例外補人')));
+    const logged = await page.evaluate(() => Object.values(localStorage).some(v => String(v).includes('強制補人')));
     ok('補上後：班表標示例外、巡檢與驗算都通過、寫入變更紀錄',
       t.who === X.id && card && card.forced && /例外/.test(card.text) && dump.audit.length === 0 && v.length === 0 && logged,
       `班次 ${t.who}，標示 ${card && card.forced}，巡檢 ${dump.audit.length}，驗算 ${v.length}，紀錄 ${logged}`);
     ok('拿掉例外登記時驗算會抓到違規（確實有豁免）', strict.some(x => x.detail.startsWith(X.id)), strict.map(x => x.kind).join('、'));
     const note = await page.evaluate(() => document.getElementById('coverageNote').textContent);
-    ok('班表說明寫出例外補人班數', /1 班已例外補人/.test(note), note);
+    ok('班表說明寫出強制補人班數', /1 班已強制補人/.test(note), note);
 
     await page.reload(); await page.waitForTimeout(1500); await results();
     const after = await K.dumpSchedule(page);
     ok('重新整理後例外仍在、仍通過巡檢', after && after.door.tasks.find(x => x.key === key).who === X.id && after.audit.length === 0 && after.forced[key] && after.forced[key].id === X.id,
       after ? `班次 ${after.door.tasks.find(x => x.key === key).who}，巡檢 ${after.audit.length}` : '班表沒有載入');
 
-    // 已經有人的班：不提供例外補人
+    // 已經有人的班：也提供強制補人
     const taken = await page.evaluate(() => { const sol = window.__kit.last.solutions.door; const b = [...document.querySelectorAll('#daySchedule [data-assign]')].find(x => x.dataset.assign.startsWith('door:') && sol.res.get(x.dataset.assign) && !window.__kit.forced()[x.dataset.assign]); return b && b.dataset.assign; });
     const onTaken = taken && await pickPerson(taken, 'conflict');
-    if (onTaken) ok('已經有人的班不提供例外補人', !onTaken.offer, onTaken.text.slice(0, 60));
-    // 休假等個人限制：不提供例外補人（找得到這樣的人才測）
+    if (onTaken) ok('已經有人的班也提供強制補人', onTaken.offer, onTaken.text.slice(0, 60));
+    // 休假等個人限制：也能強制補（找得到這樣的人才測）
     await page.evaluate(() => document.getElementById('assignCancel').click());
     const hole2 = await makeHole();
     const fixed = hole2 && await pickPerson(hole2, 'static');
-    if (fixed) ok('休假等個人限制不能例外補人', !fixed.offer && /不能例外補人/.test(fixed.text), fixed.text.slice(0, 60));
+    if (fixed) {
+      await force('測試', '測試連長', '人力不足');
+      const d2 = await K.dumpSchedule(page), v2 = verifySchedule(d2), s2 = verifySchedule({ ...d2, forced: { [key]: d2.forced[key] } });
+      ok('休假等個人限制也能強制補：巡檢與驗算都通過', fixed.offer && d2.door.tasks.find(x => x.key === hole2).who === fixed.id && d2.audit.length === 0 && v2.length === 0 && s2.some(x => x.detail.startsWith(fixed.id)),
+        `${fixed.text.slice(0, 40)}；巡檢 ${d2.audit.length}，驗算 ${v2.length}，拿掉這筆例外時驗算 ${s2.length}`);
+      await page.evaluate(async k => {   // 取消這筆，後面只留第一筆例外
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        document.querySelector(`[data-assign="${k}"]`).click(); await wait(50);
+        document.getElementById('assignOperator').value = '測試'; document.getElementById('assignForcedCancel').click(); await wait(150);
+      }, hole2);
+    }
 
     // 取消例外補人
     const cancelled = await page.evaluate(async k => {
@@ -90,7 +100,7 @@ async function forcedFlow(K, target) {
       document.getElementById('assignOperator').value = '測試'; document.getElementById('assignForcedCancel').click(); await wait(150);
       return { shown, who: window.__kit.last.solutions.door.res.get(k)?.id || null, left: Object.keys(window.__kit.forced()).length };
     }, key);
-    ok('取消例外補人：變回缺班', cancelled.shown && cancelled.who === null && cancelled.left === 0, JSON.stringify(cancelled));
+    ok('取消強制補人：變回缺班', cancelled.shown && cancelled.who === null && cancelled.left === 0, JSON.stringify(cancelled));
 
     // 再補一次，然後按一鍵排班
     const again = await pickPerson(key, 'conflict');
@@ -99,7 +109,7 @@ async function forcedFlow(K, target) {
     dialogs.length = 0;
     await K.schedule(page);
     const end = await K.dumpSchedule(page);
-    ok('有例外補人時一鍵排班：先詢問、取消例外再排', before === 1 && dialogs.some(d => /例外補人/.test(d)) && Object.keys(end.forced).length === 0 && end.audit.length === 0 && verifySchedule(end).length === 0,
+    ok('有強制補人時一鍵排班：先詢問、取消再排', before === 1 && dialogs.some(d => /強制補人/.test(d)) && Object.keys(end.forced).length === 0 && end.audit.length === 0 && verifySchedule(end).length === 0,
       `排班前例外 ${before}，詢問 ${dialogs.length}，排班後例外 ${Object.keys(end.forced).length}，巡檢 ${end.audit.length}`);
   } catch (e) { ok('流程執行', false, e.stack.split('\n').slice(0, 2).join(' ')); }
   if (errors.length) ok('頁面沒有錯誤', false, errors[0]);

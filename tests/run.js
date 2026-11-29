@@ -141,22 +141,22 @@ async function suiteConsistency() {
       if (data === '範例名冊') await K.loadDemo(page);
       else await Consistency.loadEventRich(page, K, syntheticLeave);
       await K.schedule(page);
-      // 吃緊名冊另外登記幾筆例外補人，確認三套判定都只豁免核准的配對
-      let forcedNote = '';
-      if (data !== '範例名冊') {
-        const made = await Consistency.injectForced(page, { count: 6, seed: 7 + name.length });
-        forcedNote = `（含例外補人 ${made} 班）`;
-        if (name === '預設') {
-          const d0 = await K.dumpSchedule(page), v0 = verifySchedule(d0);
-          const main0 = await page.evaluate(() => ['door', 'officer'].reduce((n, p) => n + window.__kit.last.solutions[p].issues.length, 0));
-          record('例外補人：登記後三套判定都認為合規', made > 0 && v0.length === 0 && d0.audit.length === 0 && main0 === 0,
-            `例外 ${made} 班；排班判定 ${main0}、巡檢 ${d0.audit.length}、驗算 ${v0.length}${v0[0] ? '；' + JSON.stringify(v0[0]) : d0.audit[0] ? '；' + d0.audit[0] : ''}`);
-        }
-      }
       if (name === '預設') {
         const ev = await Consistency.compareEvents(page, K.dumpSchedule);
         const eg = ev.diffs[0] ? '；例：' + JSON.stringify(ev.diffs[0]).slice(0, 300) : '';
         record(`三套事件禁排逐一比對／${data}`, ev.diffs.length === 0, `${ev.pairs} 個人員×班次組合，禁排 ${ev.blocked}，不一致 ${ev.diffs.length}${eg}`);
+      }
+      // 吃緊名冊另外登記幾筆強制補人（例外），確認三套判定都只豁免例外班的個人限制與核准的配對
+      let forcedNote = '';
+      if (data !== '範例名冊') {
+        const made = await Consistency.injectForced(page, { count: 6, seed: 7 + name.length });
+        forcedNote = `（含強制補人 ${made} 班）`;
+        if (name === '預設') {
+          const d0 = await K.dumpSchedule(page), v0 = verifySchedule(d0);
+          const main0 = await page.evaluate(() => ['door', 'officer'].reduce((n, p) => n + window.__kit.last.solutions[p].issues.length, 0));
+          record('強制補人：登記後三套判定都認為合規', made > 0 && v0.length === 0 && d0.audit.length === 0 && main0 === 0,
+            `例外 ${made} 班；排班判定 ${main0}、巡檢 ${d0.audit.length}、驗算 ${v0.length}${v0[0] ? '；' + JSON.stringify(v0[0]) : d0.audit[0] ? '；' + d0.audit[0] : ''}`);
+        }
       }
       const r = await Consistency.compare(page, K.dumpSchedule, { trials, seed: 1 + name.length * 31 + data.length });
       const sample = r.diffs[0] ? '；例：' + JSON.stringify(r.diffs[0]).slice(0, 400) : '';
@@ -185,9 +185,9 @@ async function suiteSwap() {
   for (const s of await swapFlow(K, target)) record('調班：' + s.name, s.ok, s.detail);
 }
 
-// 例外補人（經核准）
+// 強制補人（例外）
 async function suiteForced() {
-  for (const s of await forcedFlow(K, target)) record('例外補人：' + s.name, s.ok, s.detail);
+  for (const s of await forcedFlow(K, target)) record('強制補人：' + s.name, s.ok, s.detail);
 }
 
 // 多個背景引擎同時精算（假裝裝置有 4 核心 → 大門、安官各 2 個引擎）：班表巡檢與驗算都要通過，安官要能證明最優
