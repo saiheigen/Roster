@@ -43,6 +43,8 @@ async function updateFlow(target) {
   const browser = await chromium.launch();
   const steps = [], errors = [], ok = (name, cond, detail = '') => steps.push({ name, ok: !!cond, detail: String(detail) });
   const track = page => page.on('pageerror', e => errors.push(e.message));
+  // 舊版頁面在 service worker 接手時會自己重新載入；測試的重新整理撞上它會失敗，所以重試幾次
+  const reload = async page => { for (let i = 0; ; i++) { try { await page.reload(); return; } catch (e) { if (i >= 3) throw e; await page.waitForTimeout(1000); } } };
   try {
     // 1～5：目前版本
     publish('FIRST', 'aaaa');
@@ -51,7 +53,7 @@ async function updateFlow(target) {
     const bar = () => page.evaluate(() => { const b = document.getElementById('updateBar'); return !!b && !b.hidden; });
     await page.goto(url);
     await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 });
-    await page.reload(); await page.waitForTimeout(1500);
+    await reload(page); await page.waitForTimeout(1500);
     ok('第一次開啟不出現提示', (await title()) === 'FIRST' && !(await bar()), await title());
     publish('SECOND', 'bbbb');
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
@@ -70,7 +72,7 @@ async function updateFlow(target) {
     const freshState = await fresh.evaluate(() => ({ title: document.title, mini: document.documentElement.classList.contains('mini-mode') }));
     ok('新開的頁面（點連結）直接是最新版', freshState.mini && /勤務班表|測試甲/.test(freshState.title) && await fresh.evaluate(() => !!document.querySelector('.mini-head')), JSON.stringify(freshState));
     await fresh.close();
-    await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(1500);
+    await ctx.setOffline(true); await reload(page); await page.waitForTimeout(1500);
     ok('離線開啟', (await title()) === 'THIRD', await title());
     await ctx.close();
 
@@ -85,7 +87,7 @@ async function updateFlow(target) {
       put('index.html', oldIndex.replace(/<title>[^<]*<\/title>/, '<title>OLD</title>')); put('sw.js', oldSw);
       ctx = await browser.newContext(); page = await ctx.newPage(); track(page);
       await page.goto(url); await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 });
-      await page.reload(); await page.waitForTimeout(1000);
+      await reload(page); await page.waitForTimeout(1000);
       const before = await page.evaluate(() => document.title);
       publish('NEW', 'dddd');
       await page.goto('about:blank'); await page.goto(url + rosterHash());
