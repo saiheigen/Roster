@@ -115,7 +115,7 @@ async function loadEventRich(page, K, syntheticLeave) {
     duty: range('P', 4, 2), meal: range('P', 4, 2),
     nightcheck: range('H', 4, 1) + '\n' + range('P', 3, 1),
     driver: range('H', 6, 1) + '\n' + range('P', 4, 1),
-    exempt: [`H004\t義務役\t\t`, `H009\t免夜哨\t\t`, `H014\t免午間\t${day(5)}\t${day(20)}`, `P006\t免夜哨\t\t`, `P011\t全面免哨\t${day(10)}\t${day(14)}`, `H021\t義務役\t\t`].join('\n'),
+    exempt: [`H004\t義務役\t\t`, `H009\t免夜哨\t\t`, `H014\t免午間\t${day(5)}\t${day(20)}`, `P006\t免夜哨\t\t`, `P011\t全面免哨\t${day(10)}\t${day(14)}`, `H021\t義務役\t\t`, `H031\t營站人員\t\t`, `P015\t營站人員\t${day(3)}\t${day(18)}`].join('\n'),
     kitchen: 'H027'
   };
   await page.evaluate(fields => {

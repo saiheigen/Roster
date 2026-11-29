@@ -6,7 +6,7 @@ function eventRuleReason(e,t,p){
   if(d<lo||d>hi)continue;
   if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
   if(rule.slots==='night'&&!night(t))continue;
-  if(rule.slots==='day'&&!(t.start<22&&t.start+t.dur>8))continue;
+  if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
   if(rule.slots==='noon'&&!noon(t))continue;
   if(rule.slots==='early'&&!(t.start<(t.pool==='door'?8:6)))continue;
   return rule.why;

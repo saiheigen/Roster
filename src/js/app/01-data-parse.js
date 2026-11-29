@@ -175,7 +175,7 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
  }
  for(const row of validLines('exempt')){
   if(skipHeader(row))continue;const p=resolve(row.fields[0],'勤務資格',row.line);if(!p)continue;
-  const kind=String(row.fields[1]||'').trim();let typ='';if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
+  const kind=String(row.fields[1]||'').trim();let typ='';if(kind==='義務役'||kind==='義務役（週六、日禁排）')typ='義務役';else if(/營站/.test(kind))typ='營站人員';else if(/全面|全免|免哨/.test(kind))typ='all';else if(/免夜|不用夜/.test(kind))typ='night';else if(/免午|午間/.test(kind))typ='noon';
   if(!typ){errors.push('勤務資格第 '+row.line+' 行限制類型無法辨識：'+kind);continue;}
   try{const ma={},mb={},start=parseDate(row.fields[2],month,ma),end=parseDate(row.fields[3],month,mb);
    if((start===null)!==(end===null))throw Error('生效日與結束日請同時填寫，或同時留空表示永久');

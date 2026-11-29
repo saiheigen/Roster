@@ -17,7 +17,7 @@ function eventBlocks(rules, e, t, pool) {
     if (t.day < lo || t.day > hi) continue;
     if (rule.weekend && ![0, 6].includes(weekday(t.day))) continue;
     if (rule.slots === 'night' && !isNight(t)) continue;
-    if (rule.slots === 'day' && (t.start >= 22 || t.start + t.dur <= 8)) continue;  // 與 08–22 重疊才禁排
+    if (rule.hours && (t.start >= rule.hours[1] || t.start + t.dur <= rule.hours[0])) continue;  // 與禁排時段沒有重疊就可排
     if (rule.slots === 'noon' && !isNoon(t)) continue;
     if (rule.slots === 'early' && t.start >= (pool === 'door' ? 8 : 6)) continue;
     return true;

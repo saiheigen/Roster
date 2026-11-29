@@ -454,6 +454,11 @@ function runRuleSelfTests(){
   c(names[pool]+'義務役六、日與 08–22 重疊的班禁排',[sunday-1,sunday].every(day=>slots[pool].filter(overlap).every(s=>!!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役六、日 08–22 以外的班可排',[sunday-1,sunday].every(day=>slots[pool].filter(s=>!overlap(s)).every(s=>!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役平日或資格期間外可排',[sunday-8,sunday+1,sunday+13].every(day=>!staticReason(conscript,t(day,1,pool))));
+  const canteen=mk(pool);canteen.events=[{type:'營站人員',start:sunday-3,end:sunday+3}];
+  const work=s=>s.start<18&&s.end>8;
+  c(names[pool]+'營站人員每天與 08–18 重疊的班禁排',[sunday-3,sunday-1,sunday,sunday+3].every(day=>slots[pool].filter(work).every(s=>!!staticReason(canteen,t(day,s.num,pool)))));
+  c(names[pool]+'營站人員 08–18 以外的班可排',[sunday-3,sunday,sunday+3].every(day=>slots[pool].filter(s=>!work(s)).every(s=>!staticReason(canteen,t(day,s.num,pool)))));
+  c(names[pool]+'營站人員資格期間外可排',[sunday-4,sunday+4].every(day=>slots[pool].every(s=>!staticReason(canteen,t(day,s.num,pool)))));
  }
  c('安官同日不得多站',!!conflict(q,t(d,7,'officer'),new Map([[q.key,[t(d,6,'officer')]]])));
  const mo={y:2026,m:12,first:dateOf(2026,12,1),last:dateOf(2026,12,31)};
