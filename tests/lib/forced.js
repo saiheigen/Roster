@@ -28,8 +28,8 @@ async function forcedFlow(K, target) {
     const t = K.last.solutions[pool].tasks.find(x => x.key === key), staff = K.last.m.staff[pool];
     document.querySelector(`[data-assign="${key}"]`).click(); await wait(50);
     const sel = document.getElementById('assignAll'), groups = [...sel.querySelectorAll('optgroup')];
-    const bad = groups.find(g => g.label.startsWith('目前不符合'));
-    for (const o of bad ? bad.querySelectorAll('option') : []) {
+    const bad = groups.filter(g => g.label.startsWith('目前'));
+    for (const o of bad.flatMap(g => [...g.querySelectorAll('option')])) {
       const p = staff.find(x => x.key === o.value), fixed = !!K.staticReason(p, t);
       if ((kind === 'static') !== fixed) continue;
       sel.value = o.value; sel.dispatchEvent(new Event('change')); await wait(20);

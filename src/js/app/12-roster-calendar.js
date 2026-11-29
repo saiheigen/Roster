@@ -255,11 +255,12 @@ function openAssign(key){if(!allowFreshEdit())return;if(!last)return;const pool=
  if(prev&&allowed.some(p=>p.key===prev.key))$('assignPicker').value=prev.key;
  $('assignInfo').textContent=`找到 ${allowed.length} 名通過現有規則初步檢查的人員。確認後，此班將鎖定；下一次自動排班會保留它。`;
  // 全部人員：符合規則的可直接指定；不符合的列出原因，選了之後找出可行的互換
- const others=last.m.staff[pool].filter(p=>!allowed.includes(p));
+ const others=last.m.staff[pool].filter(p=>!allowed.includes(p)),clash=others.filter(p=>!staticReason(p,t)),fixedOut=others.filter(p=>staticReason(p,t));
  const label=(p,why)=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(p.id)}${why?'｜'+esc(why.length>18?why.slice(0,18)+'…':why):''}</option>`;
  $('assignAll').innerHTML='<option value="">— 從全部人員中選擇 —</option>'+
   (allowed.length?`<optgroup label="可直接指定（${allowed.length} 人）">${allowed.map(p=>label(p,'')).join('')}</optgroup>`:'')+
-  (others.length?`<optgroup label="目前不符合規則（${others.length} 人，可試著互換）">${others.map(p=>label(p,staticReason(p,t)||forcedAwareConflict(p,t,occupiedExcept(sol,p,t)))).join('')}</optgroup>`:'');
+  (clash.length?`<optgroup label="目前和自己其他班衝突（${clash.length} 人，可試著互換${prev?'':'或例外補人'}）">${clash.map(p=>label(p,forcedAwareConflict(p,t,occupiedExcept(sol,p,t)))).join('')}</optgroup>`:'')+
+  (fixedOut.length?`<optgroup label="目前有休假或勤務資格限制（${fixedOut.length} 人，無法調整）">${fixedOut.map(p=>label(p,staticReason(p,t))).join('')}</optgroup>`:'');
  $('assignSwaps').hidden=true;$('assignSwaps').replaceChildren();
  const ex=forcedHeld(sol,key)?forcedShifts[key]:null;$('assignForced').hidden=!ex;
  if(ex)$('assignForcedInfo').textContent=`這班是例外補人：${prev.name} 原本不符合「${ex.rule||'規則'}」，經 ${ex.by} 核准（${ex.reason}）。取消後這班變回缺班。`;
