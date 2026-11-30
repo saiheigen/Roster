@@ -94,6 +94,16 @@ function verifySchedule(dump) {
           if (len > KN && touches) add(pool + ':consecutive-nights', `${who} night ${n} x${len}`);
         }
       }
+      // 疲勞值上限（第三套寫法）：逐一看本月有站班的日子，當天與前 7 天的班依天數打折
+      const fcap = (pool === 'door' ? D : O).fatigueCap;
+      if (fcap != null && dump.fatigueDecay && dump.fairnessPoints) {
+        const dec = dump.fatigueDecay, pts = dump.fairnessPoints[pool];
+        for (const day of new Set(cur.map(t => t.day))) {
+          let s = 0;
+          for (const u of list) { const age = day - u.day; if (age >= 0 && age < dec.length) s += Math.round((pts[u.num - 1] || 1) * 2) * dec[age]; }
+          if (s > Math.round(fcap * 200)) add(pool + ':fatigue', `${who} ${day} ${s / 200}`);
+        }
+      }
       for (const [day, g] of byDay) {
         const touchesMonth = g.some(t => !t.hist) || (byDay.get(day + 1) || []).some(t => !t.hist);
         if (!touchesMonth) continue;

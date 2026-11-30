@@ -30,11 +30,13 @@ const GUARD_SHIFT_RULES=({
   restHours:6,          // 兩班之間至少休息幾小時（同日與跨日都算）
   dailyMaxHours:6,      // 同一天最多幾小時
   dailyMaxShifts:3,     // 同一天最多幾班
+  fatigueCap:null,      // 疲勞值上限（見下方 GUARD_FATIGUE_DECAY）；null＝不限制
   twoDayMaxShifts:3     // 相鄰兩天合計最多幾班
  }),
  officer:({
   minGapDays:1,         // 安官兩班至少相隔幾天（1＝可相鄰日；2＝站一歇一）
   maxConsecutiveDays:2, // 安官最多連站幾天（2＝不可連續三天）；一天最多一班
+  fatigueCap:null,      // 疲勞值上限；null＝不限制
   restHours:6           // 安官跨日兩班之間至少休息幾小時（例：22–24 接隔天 06–12 可，接 00–02 不可）
  }),
  shared:({
@@ -72,6 +74,8 @@ const GUARD_RULE_FIELDS=[
  ['shift.shared.sameSlotWindowDays','同一時段幾天內不重複','天',1,7,1],
  ['shift.shared.sundayStayGapWeeks','星期日留守後幾週內不再留守','週',0,4,1],
  ['shift.shared.maxConsecutiveNights','夜哨（22–06）最多連續','晚（0＝不限制）',0,7,1],
+ ['shift.door.fatigueCap','大門疲勞值上限（留空＝不限制）','點',1,40,0.5,true],
+ ['shift.officer.fatigueCap','安官疲勞值上限（留空＝不限制）','點',1,40,0.5,true],
  ['fairness.monthlyCapRatio','每人每月上限＝可排人員平均的','倍（0＝不設上限）',0,5,0.1],
  ['fairness.monthlyCapFixed.door','大門固定上限（留空＝依倍數）','班',1,62,1,true],
  ['fairness.monthlyCapFixed.officer','安官固定上限（留空＝依倍數）','班',1,62,1,true],
@@ -84,6 +88,12 @@ const GUARD_RULE_FIELDS=[
 // 每一班的負擔點數（×2 取整數，供精算引擎使用）；舊算法時回傳 null
 function burdenScaled(pool,t){return Math.round(2*((GUARD_FAIRNESS.points[pool][t.num-1]||1)+(t.holiday?GUARD_FAIRNESS.holidayBonus:0)));}
 function burdenOn(){return GUARD_FAIRNESS.burdenMode===1;}
+// 疲勞值：每一班的負荷＝該時段的勤務負擔點數（不含假日加點），站完當天算 100%，之後每天依下表遞減，第 8 天起歸零。
+// 某人「有站班的那一天」的疲勞值＝當天與前 7 天所有班的負荷 × 對應比例的總和（含上個月的班）。
+// 為了讓各處算出來完全一致，內部用整數：負荷 ×2（點數只會是 0.5 的倍數）、比例 ×100，所以疲勞值 ×200。
+const GUARD_FATIGUE_DECAY=[100,70,50,35,25,18,12,9];
+function fatigueLoad2(pool,t){return Math.round(2*(GUARD_FAIRNESS.points[pool][t.num-1]||1));}
+function fatigueCap200(pool){const c=GUARD_SHIFT_RULES[pool]&&GUARD_SHIFT_RULES[pool].fatigueCap;return c==null?0:Math.round(c*200);}
 function guardRulePath(root,path){const keys=path.split('.'),last=keys.pop();let o=root;for(const k of keys)o=o?.[k];return [o,last];}
 // 依設定文字套用規則；文字無法解讀時回傳錯誤訊息（並維持預設值）。
 function applyRuleSettings(text){

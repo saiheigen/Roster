@@ -85,9 +85,9 @@ function renderPersonalAgenda(){
  if(ids.includes(old))el.value=old;
  const p=staff.find(p=>p.key===el.value);if(!p){agendaCurrent=null;$('agendaActions').hidden=true;$('agendaSummary').textContent=query?'查無符合的人員':'目前沒有可查看的人員';$('agendaList').innerHTML='';return;}
  const sol=last.solutions[pool],own=personShifts(pool,p);agendaCurrent={pool,p};$('agendaActions').hidden=false;$('agendaConsent').checked=$('shareConsent').checked;$('agendaShareStatus').textContent='';$('agendaShareText').classList.add('hidden');
- const st=sol.stats.find(s=>s.p.key===p.key);
- $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}`;
- $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
+ const st=sol.stats.find(s=>s.p.key===p.key),fp=fatigueProfile(pool,[...p.history,...own]),fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+ $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}${fp.day!=null?` · 疲勞值最高 ${fatigueText(fp.value)}（${dateText(fp.day).slice(5).replace('-','/')}${fcap!=null?'，上限 '+fcap:''}）`:''}`;
+ $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''} · 疲勞 ${fatigueText(fp.byDay.get(t.day)??0)}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
 }
 function render(){if(!last)return;checkPrecisionDisplay();recalcAudit();refreshReadonlyPanel();refreshMinimalPanel();renderChangeHistory();
  const {m,solutions}=last,door=solutions.door,off=solutions.officer,total=m.tasks.door.length+m.tasks.officer.length,filled=total-door.missing-off.missing,invalid=door.issues.length+off.issues.length+(last.auditIssues?.length||0);

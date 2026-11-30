@@ -12,7 +12,7 @@
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="哨務工作台" name="apple-mobile-web-app-title"/>
-<title>哨務工作台 v10.15｜離線整合版</title>
+<title>哨務工作台 v10.16｜離線整合版</title>
 <style>
 :root{font-synthesis:none}
 *{box-sizing:border-box}
@@ -1236,7 +1236,7 @@ const RosterInflate=(()=>{
 </script><section id="runProgress" role="dialog" aria-modal="true" aria-labelledby="runTitle" hidden><div class="run-card">
 <h2 id="runTitle" tabindex="-1">正在排班</h2><progress id="runBar" max="100" value="0" aria-label="排班階段進度"></progress>
 <p id="runPhase" role="status" aria-live="polite"></p><button id="runInterrupt" type="button">取消排班</button></div></section><section id="unlockBox" class="card" hidden><h2>解鎖哨務工作台</h2><form id="unlockForm"><label for="unlockPass">本機存檔密碼</label><input id="unlockPass" type="password" autocomplete="current-password"><button id="unlockVault" type="submit">解鎖</button></form><p id="unlockHint" role="status"></p><button id="eraseLocked" type="button">清除本機資料</button></section>
-<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.15</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
+<header class="top"><div class="topin"><div class="brand"><div aria-hidden="true" class="brandmark">✳</div><div><h1>哨務工作台 v10.16</h1><p aria-live="polite" class="autosave-indicator" id="autoSaveStatus">正在確認本機儲存…</p><button class="ghost hidden" id="recoverAutosave" type="button">確認用已還原備份恢復自動儲存</button></div></div><div class="topright"><div class="top-month"><label for="monthTop">排班月份</label><span class="picker-bound"><input aria-label="目前排班月份" id="monthTop" type="month" value="2026-12"/></span></div></div></div></header>
 <div aria-live="polite" id="quickMessage" role="alert"></div>
 <div class="layout">
 <aside class="sidebar"><div class="box"><div class="label">工作區</div><nav aria-label="網站功能" class="stepnav"><button class="active" data-step="home"><span class="circle">◫</span> 總覽</button><button data-step="setup"><span class="circle">♙</span> 人員名冊</button><button data-step="records"><span class="circle">▦</span> 休假與勤務</button><button data-step="results"><span class="circle">≡</span> 每日班表</button></nav><div class="sidebar-divider"></div><div class="sidebar-note"><span class="dot"></span>本機離線運作<br/><small>排班結果須經單位審核</small></div></div></aside>
@@ -1452,7 +1452,7 @@ const RosterInflate=(()=>{
 <dialog id="backupPassDialog"><form method="dialog"><label for="backupPass">加密備份密碼</label><input id="backupPass" type="password" autocomplete="current-password"><button value="open">還原</button><button value="cancel">取消</button></form></dialog>
 <div class="row"><div class="field"><label for="snapshotPicker">本機自動快照（最多 2 份）</label><select id="snapshotPicker"><option value="">目前沒有自動快照</option></select></div><button id="restoreSnapshot" type="button">還原選取的快照</button></div>
 <p class="help" id="snapshotNotice">自動快照約每 6 小時保留一份較舊的進度，最多兩份。快照與主存檔在同一個 App 儲存空間，不能替代外部備份。</p>
-<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.15 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
+<div class="actions"><button id="save" type="button">備份全部資料與班表</button><button id="restoreButton" type="button">還原備份資料</button><input accept=".json,application/json" id="restore" type="file"/><input accept=".csv,.tsv,.txt,text/csv,text/plain" id="importFile" type="file"/></div><details><summary>關於哨務工作台 v10.16 · 離線整合版</summary><p class="help">已實作禁排：休假、值星、受訓、督伙、夜查、車勤、伙房、免哨、大門最多連站兩天、安官最多連站兩天（跨日休息六小時）、同時段、連續週日留守等。規則已由單位核對，符合現行規定（2026 年 11 月）。前月已封存時可帶入上一月待減班數，但仍須人工核對。若未提供前月已排班次，無法完整核實月初跨月衝突。發布前仍請檢視班表。</p><div class="actions"><button id="ruleSelfTest" type="button">執行規則自我測試</button></div><div id="ruleSelfTestResult" class="quality-detail" role="status"></div></details></details></div></section>
 </main></div>
 
 <nav aria-label="網站功能" class="mobile-steps"><button class="active" data-step="home"><span>◫</span>總覽</button><button data-step="setup"><span>♙</span>人員</button><button data-step="records"><span>▦</span>勤務</button><button data-step="results"><span>≡</span>班表</button></nav>
@@ -1464,7 +1464,7 @@ const RosterInflate=(()=>{
 // Runs inside an isolated worker. Input uses the page's eligibility matrix and targets.
 self.onmessage=async ({data})=>{
  try{
-  useShiftRules(data.frame&&data.frame.rules);
+  useShiftRules(data.frame&&data.frame.rules);useFatigue(data.frame&&data.frame.fatigue);
   const compiled=await WebAssembly.compile(data.wasm);
   const highs=await Module({instantiateWasm(imports,ready){const instance=new WebAssembly.Instance(compiled,imports);ready(instance,compiled);return instance.exports;}});
   self.postMessage({type:'result',id:data.id,result:solveZero(highs,data.frame)});
@@ -1578,6 +1578,11 @@ function solveZero(highs,src,precision=false,bandPlan=null){
     }
    }
    if(!daily)nightWindows(nightEntries,people[p].nightHist,row=>rules.push(row),g=>binary.push(g),'nf'+p);
+   if(!daily&&__fatigue){
+    const byDay=new Map();
+    dayItems.forEach((names,d)=>{if(names.length)byDay.set(tasks[12*d].day,names.map(n=>[__fatigue.byNum[tasks[Number(n.split('_')[1])].num],n]));});
+    fatigueRows(people[p],byDay,day=>joint?y(p,day-tasks[0].day):true,row=>rules.push(row));
+   }
    if(minimum)doorLoadWindows(dayItems,people[p].edgeShifts||[0,0],row=>rules.push(row));
    if(!minimum&&(daily||joint)&&work.length){
     if(precision)rules.push(sum(work)+' = '+people[p].goal);
@@ -1887,6 +1892,35 @@ function offlineAssignments(result,src,people){
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
 var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
+// 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
+var __fatigue=null;
+function useFatigue(f){__fatigue=f&&f.cap?f:null;}
+function fatigueLoads(person){const m=new Map();for(const [d,l] of person.fatigueHist||[])m.set(d,(m.get(d)||0)+l);return m;}
+// 啟發式用：此人站 assigned（任務序）時，每個站班日的疲勞值都不超過上限
+function fatigueOk(person,tasks,assigned){
+ if(!__fatigue)return true;
+ const {cap,decay,byNum}=__fatigue,load=fatigueLoads(person),days=new Set();
+ for(const j of assigned){const t=tasks[j];load.set(t.day,(load.get(t.day)||0)+byNum[t.num]);days.add(t.day);}
+ for(const d of days){let f=0;for(let k=0;k<decay.length;k++){const l=load.get(d-k);if(l)f+=l*decay[k];}if(f>cap)return false;}
+ return true;
+}
+// 模型用：byDay＝Map(絕對日 → [[負荷×2, 變數],…])；works(日)＝這天有站班的條件：true（一定有站）、變數、或變數陣列（加總為 1 表示有站）、null（不檢查）
+// 有站班的那天：Σ 負荷×比例 ≤ 上限；沒站班時用 M 放寬（M＝這條式子可能的最大值 − 上限）
+function fatigueRows(person,byDay,works,add){
+ if(!__fatigue)return;
+ const {cap,decay}=__fatigue,hist=fatigueLoads(person);
+ for(const d of byDay.keys()){
+  const w=works(d);if(w==null)continue;
+  const coef=new Map();let total=0,h=0;
+  for(let k=0;k<decay.length;k++){
+   h+=(hist.get(d-k)||0)*decay[k];
+   for(const [l,v] of byDay.get(d-k)||[]){const c=l*decay[k];coef.set(v,(coef.get(v)||0)+c);total+=c;}
+  }
+  const M=total+h-cap;if(M<=0)continue;
+  if(w!==true)for(const v of (Array.isArray(w)?w:[w]))coef.set(v,(coef.get(v)||0)+M);
+  add([...coef].map(([v,c],i)=>(i?' + ':'')+c+' '+v).join('')+' <= '+(w===true?cap-h:cap+M-h));
+ }
+}
 // 一鍵排班（draft）的確定性：求解器的工作量改用「單純形法迭代次數」計算（在求解器回呼時檢查，超過預算就中斷），
 // 不看時鐘，所以同一份資料在快慢不同的裝置上得到相同結果。原本的時間上限放寬 DRAFT_SAFETY 倍，只當安全網；
 // 真的被時間截斷時記為 __safetyHit（結果可能因裝置而異，畫面會註明）。「精算並證明最優」不受影響。
@@ -2045,7 +2079,7 @@ function compareDoorObjectives(a,b){
 // One dedicated local worker. Each emitted witness is re-audited by the page.
 self.onmessage=async ({data})=>{
  try{
-  useShiftRules(data.frame&&data.frame.rules);
+  useShiftRules(data.frame&&data.frame.rules);useFatigue(data.frame&&data.frame.fatigue);
   const compiled=await WebAssembly.compile(data.wasm);
   const highs=await Module({instantiateWasm(imports,ready){
    const instance=new WebAssembly.Instance(compiled,imports);
@@ -2076,7 +2110,8 @@ function improveDoorTimes(src,initial){
  function canMove(p,from,to){
   if(!allowed[p].has(to))return false;
   for(const k of own[p])if(k!==from&&incompatibleDoorSlots(src.tasks[k],src.tasks[to]))return false;
-  return nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]);
+  if(!nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]))return false;
+  return fatigueOk(src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
  }
  let previous=doorObjectives(src,a)[4],changed=true;
  while(changed){
@@ -2156,6 +2191,11 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
    if(clique.length>1)rows.push(sum(clique)+' <= 1');
   }
   nightWindows(nightEntries,person.nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  if(__fatigue){
+   const byDay=new Map(),local=new Map();
+   for(const {t,v} of slots){if(!byDay.has(t.day))byDay.set(t.day,[]);byDay.get(t.day).push([__fatigue.byNum[t.num],v]);local.set(t.day,t.day-tasks[0].day);}
+   fatigueRows(person,byDay,d=>dayFlags.get(local.get(d))||null,row=>rows.push(row));
+  }
   if(stage<2)continue;
   const c=count('c'+p,names),goal=person.goal;
   if(fixedGoals)bounds.push(c+' = '+goal);
@@ -2358,6 +2398,7 @@ function searchDoorTimes(src,initial,floor,onBest){
    const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
    if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
    if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
+   if(__fatigue&&(!fatigueOk(people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!fatigueOk(people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
    shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
    const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
    const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
@@ -2541,6 +2582,11 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
   }
   for(const m of byNumber.values())offDay(m,__shiftRules.shared.sameSlotWindowDays+1);
   if(!categoryOnly)nightWindows(nightEntries,people[p].nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  if(!categoryOnly&&__fatigue){
+   const byDay=new Map();
+   for(const [d,list] of dayTasks)byDay.set(d+first,list.map(([t,x])=>[__fatigue.byNum[t.num],x]));
+   fatigueRows(people[p],byDay,d=>(dayTasks.get(d-first)||[]).map(([,x])=>x),row=>rows.push(row));
+  }
   for(const [d,v] of bySunday)for(let gapW=1;gapW<=__shiftRules.shared.sundayStayGapWeeks;gapW++)if(bySunday.has(d-7*gapW))rows.push(bySunday.get(d-7*gapW)+' + '+v+' <= 1');
   if(stage===0)continue;
   const w=people[p],c=total('c'+p,work);
@@ -2719,6 +2765,7 @@ function officerTimes(f,initial,accept){
    a[j]=q;a[k]=p;
    if(tasks[j].day!==tasks[k].day&&(!officerRunsOk(f,a,p)||!officerRunsOk(f,a,q))){a[j]=p;a[k]=q;continue;}
    if(!officerNightsOk(f,a,p)||!officerNightsOk(f,a,q)){a[j]=p;a[k]=q;continue;}
+   if(__fatigue&&(!fatigueOk(f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!fatigueOk(f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
    const s=scores(a);
    if(s[2]<best[2]){best=s;changed=true;}else{a[j]=p;a[k]=q;}
   }
@@ -3247,11 +3294,13 @@ const GUARD_SHIFT_RULES=({
   restHours:6,          // 兩班之間至少休息幾小時（同日與跨日都算）
   dailyMaxHours:6,      // 同一天最多幾小時
   dailyMaxShifts:3,     // 同一天最多幾班
+  fatigueCap:null,      // 疲勞值上限（見下方 GUARD_FATIGUE_DECAY）；null＝不限制
   twoDayMaxShifts:3     // 相鄰兩天合計最多幾班
  }),
  officer:({
   minGapDays:1,         // 安官兩班至少相隔幾天（1＝可相鄰日；2＝站一歇一）
   maxConsecutiveDays:2, // 安官最多連站幾天（2＝不可連續三天）；一天最多一班
+  fatigueCap:null,      // 疲勞值上限；null＝不限制
   restHours:6           // 安官跨日兩班之間至少休息幾小時（例：22–24 接隔天 06–12 可，接 00–02 不可）
  }),
  shared:({
@@ -3289,6 +3338,8 @@ const GUARD_RULE_FIELDS=[
  ['shift.shared.sameSlotWindowDays','同一時段幾天內不重複','天',1,7,1],
  ['shift.shared.sundayStayGapWeeks','星期日留守後幾週內不再留守','週',0,4,1],
  ['shift.shared.maxConsecutiveNights','夜哨（22–06）最多連續','晚（0＝不限制）',0,7,1],
+ ['shift.door.fatigueCap','大門疲勞值上限（留空＝不限制）','點',1,40,0.5,true],
+ ['shift.officer.fatigueCap','安官疲勞值上限（留空＝不限制）','點',1,40,0.5,true],
  ['fairness.monthlyCapRatio','每人每月上限＝可排人員平均的','倍（0＝不設上限）',0,5,0.1],
  ['fairness.monthlyCapFixed.door','大門固定上限（留空＝依倍數）','班',1,62,1,true],
  ['fairness.monthlyCapFixed.officer','安官固定上限（留空＝依倍數）','班',1,62,1,true],
@@ -3301,6 +3352,12 @@ const GUARD_RULE_FIELDS=[
 // 每一班的負擔點數（×2 取整數，供精算引擎使用）；舊算法時回傳 null
 function burdenScaled(pool,t){return Math.round(2*((GUARD_FAIRNESS.points[pool][t.num-1]||1)+(t.holiday?GUARD_FAIRNESS.holidayBonus:0)));}
 function burdenOn(){return GUARD_FAIRNESS.burdenMode===1;}
+// 疲勞值：每一班的負荷＝該時段的勤務負擔點數（不含假日加點），站完當天算 100%，之後每天依下表遞減，第 8 天起歸零。
+// 某人「有站班的那一天」的疲勞值＝當天與前 7 天所有班的負荷 × 對應比例的總和（含上個月的班）。
+// 為了讓各處算出來完全一致，內部用整數：負荷 ×2（點數只會是 0.5 的倍數）、比例 ×100，所以疲勞值 ×200。
+const GUARD_FATIGUE_DECAY=[100,70,50,35,25,18,12,9];
+function fatigueLoad2(pool,t){return Math.round(2*(GUARD_FAIRNESS.points[pool][t.num-1]||1));}
+function fatigueCap200(pool){const c=GUARD_SHIFT_RULES[pool]&&GUARD_SHIFT_RULES[pool].fatigueCap;return c==null?0:Math.round(c*200);}
 function guardRulePath(root,path){const keys=path.split('.'),last=keys.pop();let o=root;for(const k of keys)o=o?.[k];return [o,last];}
 // 依設定文字套用規則；文字無法解讀時回傳錯誤訊息（並維持預設值）。
 function applyRuleSettings(text){
@@ -3426,6 +3483,17 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      let end=n;while(nights.has(end+1))end++;
      const run=[];for(let k=n;k<=end;k++)run.push(...nights.get(k));
      if(end-n+1>maxNights&&run.some(t=>!t.hist))add(dateText(n)+' '+p.id+' 夜哨連續'+guardNumeral(end-n+1)+'晚');
+    }
+   }
+   // 疲勞值上限：每個本月站班日，把當天與前 7 天的班依天數打折加總（整數 ×200）
+   const fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+   if(fcap!=null){
+    const limit=Math.round(fcap*200),checked=new Set();
+    for(const t of all){
+     if(t.hist||checked.has(t.day))continue;checked.add(t.day);
+     let total=0;
+     for(const u of all){const age=t.day-u.day;if(age>=0&&age<GUARD_FATIGUE_DECAY.length)total+=Math.round(2*(GUARD_FAIRNESS.points[pool][u.num-1]||1))*GUARD_FATIGUE_DECAY[age];}
+     if(total>limit)add(dateText(t.day)+' '+p.id+' 疲勞值 '+(total/200)+' 超過上限 '+fcap);
     }
    }
    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
@@ -3809,6 +3877,14 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
   let before=0,after=0;while(mine.has(n-1-before))before++;while(mine.has(n+1+after))after++;
   if(before+after+1>KN)return '夜哨不可連續'+guardNumeral(KN+1)+'晚';
  }
+ // 疲勞值上限：t 會影響當天與之後 7 天內有站班的日子
+ const cap200=fatigueCap200(t.pool);
+ if(cap200){
+  const load=new Map(),days=[t.day];
+  for(const u of [...own,t])load.set(u.day,(load.get(u.day)||0)+fatigueLoad2(t.pool,u));
+  for(const u of own)if(!u.hist&&u.day>t.day&&u.day-t.day<GUARD_FATIGUE_DECAY.length)days.push(u.day);
+  for(const d of days){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});if(f>cap200)return '疲勞值超過上限 '+(cap200/200);}
+ }
  if(t.pool==='door'&&sameDay+1+Math.max(prev,next)>D.twoDayMaxShifts)return '大門相鄰兩日合計最多'+guardNumeral(D.twoDayMaxShifts)+'班';
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
@@ -3837,6 +3913,15 @@ function forcedPartners(p,t,own,forced=forcedShifts){
 // 封存月份若是在加入「夜哨連續晚數」規則前排的，檢視時不套用這條（不影響之後的排班）
 let legacyNightRules=false;
 function nightRuleLimit(){return legacyNightRules?0:(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);}
+// 疲勞值（顯示用）：此人本月每個站班日的疲勞值；回傳最高的那天 {value,day} 與每天的值 byDay（點數）
+function fatigueProfile(pool,list){
+ const load=new Map(),days=new Set();
+ for(const t of list){load.set(t.day,(load.get(t.day)||0)+fatigueLoad2(pool,t));if(!t.hist)days.add(t.day);}
+ let best={value:0,day:null,byDay:new Map()};
+ for(const d of [...days].sort((a,b)=>a-b)){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});best.byDay.set(d,f/200);if(f>best.value*200){best.value=f/200;best.day=d;}}
+ return best;
+}
+const fatigueText=v=>String(Math.round(v*100)/100);
 function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
 function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
 function calcGoals(m,pool,staticOpts){
@@ -4417,6 +4502,17 @@ function runRuleSelfTests(){
    c('夜哨連續晚數含上月班次',conflict(w,t(d+2,2),new Map([[w.key,[{...t(d,3),hist:true},{...t(d,1),hist:true}]]]))==='夜哨不可連續三晚');
   }
  }
+ {// 疲勞值上限：Y＝d 日 00–02、X＝d+2 日 02–04、Z＝d+4 日 00–02
+  const w=mk(),Y=t(d,2),X=t(d+2,3),Z=t(d+4,2),L=u=>fatigueLoad2('door',u),keep=GUARD_SHIFT_RULES.door.fatigueCap;
+  const atX=L(X)*100+L(Y)*50,atZ=L(Z)*100+L(X)*50,set=v=>{GUARD_SHIFT_RULES.door.fatigueCap=v==null?null:v/200;};
+  try{
+   set(atX);c('疲勞值剛好等於上限可排',!conflict(w,X,new Map([[w.key,[Y]]])));
+   set(atX-1);c('疲勞值超過上限擋下',/疲勞值/.test(conflict(w,X,new Map([[w.key,[Y]]]))));
+   set(atZ-1);c('加班會讓之後的站班日超過上限也擋下',L(X)*100<=atZ-1&&/疲勞值/.test(conflict(w,X,new Map([[w.key,[Z]]]))));
+   set(null);c('未設上限不檢查疲勞值',!conflict(w,X,new Map([[w.key,[Y]]])));
+   const fp=fatigueProfile('door',[Y,X]);c('疲勞值計算：當天 100%、兩天前 50%',fp.day===X.day&&Math.abs(fp.value-atX/200)<1e-9);
+  }finally{GUARD_SHIFT_RULES.door.fatigueCap=keep;}
+ }
  {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
   const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
   const forced={[X.key]:{id:w.id,partners:[Y.key]}};
@@ -4627,6 +4723,11 @@ function qualityItems(){
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],p=proofFor(pool),n=names[pool],l1=pool==='door'?2:1;
+  {// 疲勞值最高的前三位（給排班人一眼看出誰最辛苦）
+   const top=last.m.staff[pool].map(p=>({p,f:fatigueProfile(pool,[...p.history,...sol.tasks.filter(t=>sol.res.get(t.key)===p)])})).filter(x=>x.f.day!=null).sort((a,b)=>b.f.value-a.f.value).slice(0,3);
+   const fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+   if(top.length)items.push(['info',n+'疲勞值最高：'+top.map(x=>x.p.name+' '+fatigueText(x.f.value)+'（'+dateText(x.f.day).slice(5).replace('-','/')+'）').join('、')+(fcap!=null?'；上限 '+fcap:'；未設上限'),false]);
+  }
   {const k=forcedCount(sol);if(k)items.push(['info',n+'有 '+k+' 班強制補人（班表上標示「例外」；重新排班或精算前要先取消）',false]);}
   if(sol.missing)items.push(['bad',n+'缺 '+sol.missing+' 班'+(p&&p.proven>=1?'（已證明是目前人力與規則下的最少值，需增加人力或調整規則；在班表頁按「本月缺 '+sol.missing+' 班」可看每一班沒人能排的原因，「人力缺口試算」列出怎麼補最有效）':''),!p||p.proven<1]);
   if(!p){items.push(['warn',n+'尚未完成精算證明',true]);}
@@ -4694,6 +4795,7 @@ function gapAnalysis(pool){
  else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);}
  tryRule('shift.shared.sameSlotWindowDays',-1);
  if(R.shared.maxConsecutiveNights)tryRule('shift.shared.maxConsecutiveNights',1);
+ if(R[pool].fatigueCap!=null)tryRule('shift.'+pool+'.fatigueCap',1);
  rules.sort((a,b)=>b.n-a.n);
  return {holes:sol.missing,events:events.slice(0,8),moreEvents:Math.max(0,events.length-8),add1,add2,rules};
 }
@@ -5025,6 +5127,8 @@ function solverBuildRequest(m,solutions){
   }
   // 夜哨連續晚數：前後月份已站夜哨的晚
   people.forEach((p,i)=>{persons[i].nightHist=[...new Set(p.history.filter(night).map(t=>t.start>=22?t.day:t.day-1))];});
+  // 疲勞值：上個月最後幾天的班
+  people.forEach((p,i)=>{persons[i].fatigueHist=p.history.filter(t=>t.day<m.month.first).map(t=>[t.day,fatigueLoad2(pool,t)]);});
   const personById=new Map(people.map((p,i)=>[p.id,i]));
   for(let j=0;j<tasks.length;j++){
    const t=tasks[j];
@@ -5040,6 +5144,7 @@ function solverBuildRequest(m,solutions){
   if(burdenOn()){const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
   out[pool]={points:burdenOn()?tasks.map(t=>burdenScaled(pool,t)):undefined,holidayWeight:burdenOn()?GUARD_FAIRNESS.holidayWeight:0,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
    stay:sundayStay(t),night:night(t),noon:noon(t),holiday:!!t.holiday})),people:persons,pins,rules:JSON.parse(JSON.stringify(GUARD_SHIFT_RULES)),
+   fatigue:fatigueCap200(pool)?{cap:fatigueCap200(pool),decay:GUARD_FATIGUE_DECAY.slice(),byNum:Object.fromEntries(tasks.map(t=>[t.num,fatigueLoad2(pool,t)]))}:null,
    baseline:tasks.map(t=>{const assigned=res.res.get(t.key);return assigned?personById.get(assigned.id):null;})};
  }
  return {month:activeMonth,pools:out};
@@ -5148,9 +5253,9 @@ function renderPersonalAgenda(){
  if(ids.includes(old))el.value=old;
  const p=staff.find(p=>p.key===el.value);if(!p){agendaCurrent=null;$('agendaActions').hidden=true;$('agendaSummary').textContent=query?'查無符合的人員':'目前沒有可查看的人員';$('agendaList').innerHTML='';return;}
  const sol=last.solutions[pool],own=personShifts(pool,p);agendaCurrent={pool,p};$('agendaActions').hidden=false;$('agendaConsent').checked=$('shareConsent').checked;$('agendaShareStatus').textContent='';$('agendaShareText').classList.add('hidden');
- const st=sol.stats.find(s=>s.p.key===p.key);
- $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}`;
- $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
+ const st=sol.stats.find(s=>s.p.key===p.key),fp=fatigueProfile(pool,[...p.history,...own]),fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+ $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}${fp.day!=null?` · 疲勞值最高 ${fatigueText(fp.value)}（${dateText(fp.day).slice(5).replace('-','/')}${fcap!=null?'，上限 '+fcap:''}）`:''}`;
+ $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''} · 疲勞 ${fatigueText(fp.byDay.get(t.day)??0)}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
 }
 function render(){if(!last)return;checkPrecisionDisplay();recalcAudit();refreshReadonlyPanel();refreshMinimalPanel();renderChangeHistory();
  const {m,solutions}=last,door=solutions.door,off=solutions.officer,total=m.tasks.door.length+m.tasks.officer.length,filled=total-door.missing-off.missing,invalid=door.issues.length+off.issues.length+(last.auditIssues?.length||0);
@@ -5475,7 +5580,7 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.15','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.16','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){

@@ -47,6 +47,8 @@ function solverBuildRequest(m,solutions){
   }
   // 夜哨連續晚數：前後月份已站夜哨的晚
   people.forEach((p,i)=>{persons[i].nightHist=[...new Set(p.history.filter(night).map(t=>t.start>=22?t.day:t.day-1))];});
+  // 疲勞值：上個月最後幾天的班
+  people.forEach((p,i)=>{persons[i].fatigueHist=p.history.filter(t=>t.day<m.month.first).map(t=>[t.day,fatigueLoad2(pool,t)]);});
   const personById=new Map(people.map((p,i)=>[p.id,i]));
   for(let j=0;j<tasks.length;j++){
    const t=tasks[j];
@@ -62,6 +64,7 @@ function solverBuildRequest(m,solutions){
   if(burdenOn()){const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
   out[pool]={points:burdenOn()?tasks.map(t=>burdenScaled(pool,t)):undefined,holidayWeight:burdenOn()?GUARD_FAIRNESS.holidayWeight:0,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
    stay:sundayStay(t),night:night(t),noon:noon(t),holiday:!!t.holiday})),people:persons,pins,rules:JSON.parse(JSON.stringify(GUARD_SHIFT_RULES)),
+   fatigue:fatigueCap200(pool)?{cap:fatigueCap200(pool),decay:GUARD_FATIGUE_DECAY.slice(),byNum:Object.fromEntries(tasks.map(t=>[t.num,fatigueLoad2(pool,t)]))}:null,
    baseline:tasks.map(t=>{const assigned=res.res.get(t.key);return assigned?personById.get(assigned.id):null;})};
  }
  return {month:activeMonth,pools:out};

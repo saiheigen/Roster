@@ -2,6 +2,35 @@
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
 var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
+// 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
+var __fatigue=null;
+function useFatigue(f){__fatigue=f&&f.cap?f:null;}
+function fatigueLoads(person){const m=new Map();for(const [d,l] of person.fatigueHist||[])m.set(d,(m.get(d)||0)+l);return m;}
+// 啟發式用：此人站 assigned（任務序）時，每個站班日的疲勞值都不超過上限
+function fatigueOk(person,tasks,assigned){
+ if(!__fatigue)return true;
+ const {cap,decay,byNum}=__fatigue,load=fatigueLoads(person),days=new Set();
+ for(const j of assigned){const t=tasks[j];load.set(t.day,(load.get(t.day)||0)+byNum[t.num]);days.add(t.day);}
+ for(const d of days){let f=0;for(let k=0;k<decay.length;k++){const l=load.get(d-k);if(l)f+=l*decay[k];}if(f>cap)return false;}
+ return true;
+}
+// 模型用：byDay＝Map(絕對日 → [[負荷×2, 變數],…])；works(日)＝這天有站班的條件：true（一定有站）、變數、或變數陣列（加總為 1 表示有站）、null（不檢查）
+// 有站班的那天：Σ 負荷×比例 ≤ 上限；沒站班時用 M 放寬（M＝這條式子可能的最大值 − 上限）
+function fatigueRows(person,byDay,works,add){
+ if(!__fatigue)return;
+ const {cap,decay}=__fatigue,hist=fatigueLoads(person);
+ for(const d of byDay.keys()){
+  const w=works(d);if(w==null)continue;
+  const coef=new Map();let total=0,h=0;
+  for(let k=0;k<decay.length;k++){
+   h+=(hist.get(d-k)||0)*decay[k];
+   for(const [l,v] of byDay.get(d-k)||[]){const c=l*decay[k];coef.set(v,(coef.get(v)||0)+c);total+=c;}
+  }
+  const M=total+h-cap;if(M<=0)continue;
+  if(w!==true)for(const v of (Array.isArray(w)?w:[w]))coef.set(v,(coef.get(v)||0)+M);
+  add([...coef].map(([v,c],i)=>(i?' + ':'')+c+' '+v).join('')+' <= '+(w===true?cap-h:cap+M-h));
+ }
+}
 // 一鍵排班（draft）的確定性：求解器的工作量改用「單純形法迭代次數」計算（在求解器回呼時檢查，超過預算就中斷），
 // 不看時鐘，所以同一份資料在快慢不同的裝置上得到相同結果。原本的時間上限放寬 DRAFT_SAFETY 倍，只當安全網；
 // 真的被時間截斷時記為 __safetyHit（結果可能因裝置而異，畫面會註明）。「精算並證明最優」不受影響。

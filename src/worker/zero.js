@@ -2,7 +2,7 @@
 // Runs inside an isolated worker. Input uses the page's eligibility matrix and targets.
 self.onmessage=async ({data})=>{
  try{
-  useShiftRules(data.frame&&data.frame.rules);
+  useShiftRules(data.frame&&data.frame.rules);useFatigue(data.frame&&data.frame.fatigue);
   const compiled=await WebAssembly.compile(data.wasm);
   const highs=await Module({instantiateWasm(imports,ready){const instance=new WebAssembly.Instance(compiled,imports);ready(instance,compiled);return instance.exports;}});
   self.postMessage({type:'result',id:data.id,result:solveZero(highs,data.frame)});
@@ -116,6 +116,11 @@ function solveZero(highs,src,precision=false,bandPlan=null){
     }
    }
    if(!daily)nightWindows(nightEntries,people[p].nightHist,row=>rules.push(row),g=>binary.push(g),'nf'+p);
+   if(!daily&&__fatigue){
+    const byDay=new Map();
+    dayItems.forEach((names,d)=>{if(names.length)byDay.set(tasks[12*d].day,names.map(n=>[__fatigue.byNum[tasks[Number(n.split('_')[1])].num],n]));});
+    fatigueRows(people[p],byDay,day=>joint?y(p,day-tasks[0].day):true,row=>rules.push(row));
+   }
    if(minimum)doorLoadWindows(dayItems,people[p].edgeShifts||[0,0],row=>rules.push(row));
    if(!minimum&&(daily||joint)&&work.length){
     if(precision)rules.push(sum(work)+' = '+people[p].goal);

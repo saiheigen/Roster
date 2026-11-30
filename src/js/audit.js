@@ -90,6 +90,17 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(end-n+1>maxNights&&run.some(t=>!t.hist))add(dateText(n)+' '+p.id+' 夜哨連續'+guardNumeral(end-n+1)+'晚');
     }
    }
+   // 疲勞值上限：每個本月站班日，把當天與前 7 天的班依天數打折加總（整數 ×200）
+   const fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+   if(fcap!=null){
+    const limit=Math.round(fcap*200),checked=new Set();
+    for(const t of all){
+     if(t.hist||checked.has(t.day))continue;checked.add(t.day);
+     let total=0;
+     for(const u of all){const age=t.day-u.day;if(age>=0&&age<GUARD_FATIGUE_DECAY.length)total+=Math.round(2*(GUARD_FAIRNESS.points[pool][u.num-1]||1))*GUARD_FATIGUE_DECAY[age];}
+     if(total>limit)add(dateText(t.day)+' '+p.id+' 疲勞值 '+(total/200)+' 超過上限 '+fcap);
+    }
+   }
    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
     const a=all[i],b=all[j];
     const delta=Math.abs(a.day-b.day);

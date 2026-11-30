@@ -55,6 +55,14 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
   let before=0,after=0;while(mine.has(n-1-before))before++;while(mine.has(n+1+after))after++;
   if(before+after+1>KN)return '夜哨不可連續'+guardNumeral(KN+1)+'晚';
  }
+ // 疲勞值上限：t 會影響當天與之後 7 天內有站班的日子
+ const cap200=fatigueCap200(t.pool);
+ if(cap200){
+  const load=new Map(),days=[t.day];
+  for(const u of [...own,t])load.set(u.day,(load.get(u.day)||0)+fatigueLoad2(t.pool,u));
+  for(const u of own)if(!u.hist&&u.day>t.day&&u.day-t.day<GUARD_FATIGUE_DECAY.length)days.push(u.day);
+  for(const d of days){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});if(f>cap200)return '疲勞值超過上限 '+(cap200/200);}
+ }
  if(t.pool==='door'&&sameDay+1+Math.max(prev,next)>D.twoDayMaxShifts)return '大門相鄰兩日合計最多'+guardNumeral(D.twoDayMaxShifts)+'班';
  if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
  return '';
@@ -83,6 +91,15 @@ function forcedPartners(p,t,own,forced=forcedShifts){
 // 封存月份若是在加入「夜哨連續晚數」規則前排的，檢視時不套用這條（不影響之後的排班）
 let legacyNightRules=false;
 function nightRuleLimit(){return legacyNightRules?0:(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);}
+// 疲勞值（顯示用）：此人本月每個站班日的疲勞值；回傳最高的那天 {value,day} 與每天的值 byDay（點數）
+function fatigueProfile(pool,list){
+ const load=new Map(),days=new Set();
+ for(const t of list){load.set(t.day,(load.get(t.day)||0)+fatigueLoad2(pool,t));if(!t.hist)days.add(t.day);}
+ let best={value:0,day:null,byDay:new Map()};
+ for(const d of [...days].sort((a,b)=>a-b)){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});best.byDay.set(d,f/200);if(f>best.value*200){best.value=f/200;best.day=d;}}
+ return best;
+}
+const fatigueText=v=>String(Math.round(v*100)/100);
 function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
 function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
 function calcGoals(m,pool,staticOpts){

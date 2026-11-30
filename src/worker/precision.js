@@ -2,7 +2,7 @@
 // One dedicated local worker. Each emitted witness is re-audited by the page.
 self.onmessage=async ({data})=>{
  try{
-  useShiftRules(data.frame&&data.frame.rules);
+  useShiftRules(data.frame&&data.frame.rules);useFatigue(data.frame&&data.frame.fatigue);
   const compiled=await WebAssembly.compile(data.wasm);
   const highs=await Module({instantiateWasm(imports,ready){
    const instance=new WebAssembly.Instance(compiled,imports);
@@ -33,7 +33,8 @@ function improveDoorTimes(src,initial){
  function canMove(p,from,to){
   if(!allowed[p].has(to))return false;
   for(const k of own[p])if(k!==from&&incompatibleDoorSlots(src.tasks[k],src.tasks[to]))return false;
-  return nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]);
+  if(!nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]))return false;
+  return fatigueOk(src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
  }
  let previous=doorObjectives(src,a)[4],changed=true;
  while(changed){
@@ -113,6 +114,11 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
    if(clique.length>1)rows.push(sum(clique)+' <= 1');
   }
   nightWindows(nightEntries,person.nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  if(__fatigue){
+   const byDay=new Map(),local=new Map();
+   for(const {t,v} of slots){if(!byDay.has(t.day))byDay.set(t.day,[]);byDay.get(t.day).push([__fatigue.byNum[t.num],v]);local.set(t.day,t.day-tasks[0].day);}
+   fatigueRows(person,byDay,d=>dayFlags.get(local.get(d))||null,row=>rows.push(row));
+  }
   if(stage<2)continue;
   const c=count('c'+p,names),goal=person.goal;
   if(fixedGoals)bounds.push(c+' = '+goal);
@@ -315,6 +321,7 @@ function searchDoorTimes(src,initial,floor,onBest){
    const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
    if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
    if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
+   if(__fatigue&&(!fatigueOk(people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!fatigueOk(people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
    shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
    const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
    const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
@@ -498,6 +505,11 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
   }
   for(const m of byNumber.values())offDay(m,__shiftRules.shared.sameSlotWindowDays+1);
   if(!categoryOnly)nightWindows(nightEntries,people[p].nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  if(!categoryOnly&&__fatigue){
+   const byDay=new Map();
+   for(const [d,list] of dayTasks)byDay.set(d+first,list.map(([t,x])=>[__fatigue.byNum[t.num],x]));
+   fatigueRows(people[p],byDay,d=>(dayTasks.get(d-first)||[]).map(([,x])=>x),row=>rows.push(row));
+  }
   for(const [d,v] of bySunday)for(let gapW=1;gapW<=__shiftRules.shared.sundayStayGapWeeks;gapW++)if(bySunday.has(d-7*gapW))rows.push(bySunday.get(d-7*gapW)+' + '+v+' <= 1');
   if(stage===0)continue;
   const w=people[p],c=total('c'+p,work);
@@ -676,6 +688,7 @@ function officerTimes(f,initial,accept){
    a[j]=q;a[k]=p;
    if(tasks[j].day!==tasks[k].day&&(!officerRunsOk(f,a,p)||!officerRunsOk(f,a,q))){a[j]=p;a[k]=q;continue;}
    if(!officerNightsOk(f,a,p)||!officerNightsOk(f,a,q)){a[j]=p;a[k]=q;continue;}
+   if(__fatigue&&(!fatigueOk(f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!fatigueOk(f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
    const s=scores(a);
    if(s[2]<best[2]){best=s;changed=true;}else{a[j]=p;a[k]=q;}
   }

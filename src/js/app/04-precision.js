@@ -193,6 +193,11 @@ function qualityItems(){
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],p=proofFor(pool),n=names[pool],l1=pool==='door'?2:1;
+  {// 疲勞值最高的前三位（給排班人一眼看出誰最辛苦）
+   const top=last.m.staff[pool].map(p=>({p,f:fatigueProfile(pool,[...p.history,...sol.tasks.filter(t=>sol.res.get(t.key)===p)])})).filter(x=>x.f.day!=null).sort((a,b)=>b.f.value-a.f.value).slice(0,3);
+   const fcap=GUARD_SHIFT_RULES[pool].fatigueCap;
+   if(top.length)items.push(['info',n+'疲勞值最高：'+top.map(x=>x.p.name+' '+fatigueText(x.f.value)+'（'+dateText(x.f.day).slice(5).replace('-','/')+'）').join('、')+(fcap!=null?'；上限 '+fcap:'；未設上限'),false]);
+  }
   {const k=forcedCount(sol);if(k)items.push(['info',n+'有 '+k+' 班強制補人（班表上標示「例外」；重新排班或精算前要先取消）',false]);}
   if(sol.missing)items.push(['bad',n+'缺 '+sol.missing+' 班'+(p&&p.proven>=1?'（已證明是目前人力與規則下的最少值，需增加人力或調整規則；在班表頁按「本月缺 '+sol.missing+' 班」可看每一班沒人能排的原因，「人力缺口試算」列出怎麼補最有效）':''),!p||p.proven<1]);
   if(!p){items.push(['warn',n+'尚未完成精算證明',true]);}
@@ -260,6 +265,7 @@ function gapAnalysis(pool){
  else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);}
  tryRule('shift.shared.sameSlotWindowDays',-1);
  if(R.shared.maxConsecutiveNights)tryRule('shift.shared.maxConsecutiveNights',1);
+ if(R[pool].fatigueCap!=null)tryRule('shift.'+pool+'.fatigueCap',1);
  rules.sort((a,b)=>b.n-a.n);
  return {holes:sol.missing,events:events.slice(0,8),moreEvents:Math.max(0,events.length-8),add1,add2,rules};
 }

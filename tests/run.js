@@ -55,7 +55,8 @@ const VARIANTS = {
   '留守隔2週': [['sundayStayGapWeeks:1,', 'sundayStayGapWeeks:2,']],
   '夜哨最多連續1晚': [['maxConsecutiveNights:2', 'maxConsecutiveNights:1']],
   '夜哨不限連續晚數': [['maxConsecutiveNights:2', 'maxConsecutiveNights:0']],
-  '同日最多2班': [['dailyMaxShifts:3,', 'dailyMaxShifts:2,'], ['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']]
+  '同日最多2班': [['dailyMaxShifts:3,', 'dailyMaxShifts:2,'], ['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']],
+  '疲勞值上限': [['fatigueCap:null,      // 疲勞值上限（見下方', 'fatigueCap:3,         // 疲勞值上限（見下方'], ['fatigueCap:null,      // 疲勞值上限；null', 'fatigueCap:5.5,       // 疲勞值上限；null']]
 };
 
 async function suiteSelfTest() {

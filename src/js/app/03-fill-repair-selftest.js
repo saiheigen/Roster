@@ -510,6 +510,17 @@ function runRuleSelfTests(){
    c('夜哨連續晚數含上月班次',conflict(w,t(d+2,2),new Map([[w.key,[{...t(d,3),hist:true},{...t(d,1),hist:true}]]]))==='夜哨不可連續三晚');
   }
  }
+ {// 疲勞值上限：Y＝d 日 00–02、X＝d+2 日 02–04、Z＝d+4 日 00–02
+  const w=mk(),Y=t(d,2),X=t(d+2,3),Z=t(d+4,2),L=u=>fatigueLoad2('door',u),keep=GUARD_SHIFT_RULES.door.fatigueCap;
+  const atX=L(X)*100+L(Y)*50,atZ=L(Z)*100+L(X)*50,set=v=>{GUARD_SHIFT_RULES.door.fatigueCap=v==null?null:v/200;};
+  try{
+   set(atX);c('疲勞值剛好等於上限可排',!conflict(w,X,new Map([[w.key,[Y]]])));
+   set(atX-1);c('疲勞值超過上限擋下',/疲勞值/.test(conflict(w,X,new Map([[w.key,[Y]]]))));
+   set(atZ-1);c('加班會讓之後的站班日超過上限也擋下',L(X)*100<=atZ-1&&/疲勞值/.test(conflict(w,X,new Map([[w.key,[Z]]]))));
+   set(null);c('未設上限不檢查疲勞值',!conflict(w,X,new Map([[w.key,[Y]]])));
+   const fp=fatigueProfile('door',[Y,X]);c('疲勞值計算：當天 100%、兩天前 50%',fp.day===X.day&&Math.abs(fp.value-atX/200)<1e-9);
+  }finally{GUARD_SHIFT_RULES.door.fatigueCap=keep;}
+ }
  {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
   const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
   const forced={[X.key]:{id:w.id,partners:[Y.key]}};
