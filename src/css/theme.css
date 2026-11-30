@@ -125,3 +125,10 @@ html.mini-mode body{background:var(--duty-board)}
 .assign-force,.assign-forced{margin-top:12px;padding:12px;border:1px solid #e5c98f;border-radius:10px;background:#fffaf0}
 .assign-force h4{margin:0 0 6px;font-size:15px;color:#7a4f00}
 .assign-forced p{margin:0 0 8px}
+
+/* 依人員 › 與其他人換哨 */
+.agenda-swap{margin-top:14px;padding:12px 14px;border:1px solid var(--duty-line,#d8e0dc);border-radius:12px;background:#fbfcfb}
+.agenda-swap summary{cursor:pointer;font-weight:700}
+.swap-list{display:grid;gap:8px}
+.swap-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid #e3e9e6;border-radius:10px;background:#fff}
+.swap-row small{grid-column:1/-1;color:#5d6b74}

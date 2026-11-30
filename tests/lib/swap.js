@@ -3,7 +3,8 @@
 //   1. 全部人員選單列出同勤務的每一個人（可直接指定＋不符合規則兩組）；
 //   2. 選一位不符合規則、但可以互換的人 → 列出互換選項；
 //   3. 按下互換 → 兩班都換好並固定，班表巡檢與獨立驗算都通過，變更寫入紀錄；
-//   4. 選休假中的人 → 說明互換也無法解決，不列選項。
+//   4. 選休假中的人 → 說明互換也無法解決，不列選項；
+//   5. 依人員 › 與其他人換哨：選兩個人列出所有合規互換，按下互換後兩班交換、巡檢與驗算通過、每人班數不變。
 const { verifySchedule } = require('./verify');
 
 async function swapFlow(K, target) {
@@ -64,6 +65,35 @@ async function swapFlow(K, target) {
       return null;
     });
     if (leaveCase) ok('選休假中的人：說明互換也無法解決', /互換班次也無法解決/.test(leaveCase.text) && leaveCase.options === 0, leaveCase.text.slice(0, 80));
+    // 5. 依人員 › 與其他人換哨
+    await page.evaluate(() => { document.getElementById('assignCancel')?.click(); document.getElementById('viewPerson').click(); });
+    const pair = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), ap = document.getElementById('agendaPerson'), sw = document.getElementById('swapWith');
+      document.getElementById('agendaSwap').open = true;
+      for (const a of [...ap.options].slice(0, 12)) {
+        ap.value = a.value; ap.dispatchEvent(new Event('change')); await wait(20);
+        for (const b of [...sw.options].filter(o => o.value)) {
+          sw.value = b.value; sw.dispatchEvent(new Event('change')); await wait(20);
+          const rows = document.querySelectorAll('#swapList .swap-row');
+          if (rows.length) return { a: a.value, b: sw.value, rows: rows.length, first: rows[0].textContent, status: document.getElementById('swapStatus').textContent };
+        }
+      }
+      return null;
+    });
+    ok('與其他人換哨：列出兩人之間合規的互換', pair && pair.rows > 0, pair ? `${pair.status.slice(0, 40)}；例：${pair.first.slice(0, 50)}` : '找不到可互換的兩人');
+    if (pair) {
+      const d0 = await K.dumpSchedule(page);
+      await page.evaluate(() => { document.getElementById('swapOperator').value = '測試'; document.querySelector('#swapList .swap-row button').click(); });
+      await page.waitForTimeout(300);
+      const d1 = await K.dumpSchedule(page), v1 = verifySchedule(d1);
+      const pool = d0.door.tasks.some((t, i) => t.who !== d1.door.tasks[i].who) ? 'door' : 'officer';
+      const ch = d1[pool].tasks.map((t, i) => [t, d0[pool].tasks[i]]).filter(([x, y]) => x.who !== y.who);
+      const count = (d, id) => d[pool].tasks.filter(t => t.who === id).length;
+      const ids = [...new Set(ch.flatMap(([x, y]) => [x.who, y.who]))];
+      ok('與其他人換哨：按下互換後兩班交換、巡檢與驗算通過、班數不變',
+        ch.length === 2 && ch[0][0].who === ch[1][1].who && ch[1][0].who === ch[0][1].who && ids.every(id => count(d0, id) === count(d1, id)) && d1.audit.length === 0 && v1.length === 0,
+        `變動 ${ch.length} 班，巡檢 ${d1.audit.length}，驗算 ${v1.length}`);
+    }
   } catch (e) { ok('流程執行', false, e.stack.split('\n').slice(0, 2).join(' ')); }
   if (errors.length) ok('頁面沒有錯誤', false, errors[0]);
   await page.close();

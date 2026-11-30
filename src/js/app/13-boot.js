@@ -53,7 +53,7 @@ $('roInlineSearch').oninput=renderReadonlyInline;
 $('roInlineDate').onchange=()=>{const d=inlineReadonlyDate($('roInlineDate').value);if(d&&d>=$('roInlineDate').min&&d<=$('roInlineDate').max){inlineDay=d;renderReadonlyInline();}};
 $('roInlinePrev').onclick=()=>moveReadonlyInlineDay(-1);$('roInlineNext').onclick=()=>moveReadonlyInlineDay(1);
 $('shareLink').onclick=copyRosterLink;$('shareLinkSend').onclick=sendRosterLink;$('sharePreview').onclick=previewReadonly;$('shareFile').onclick=shareOrDownload;$('shareText').onclick=copyReadonlyText;$('shareCopyClose').onclick=()=>{$('shareCopyBox').classList.add('hidden');};$('shareClose').onclick=closeReadonlyPreview;
- $('agendaPerson').addEventListener('change',renderPersonalAgenda);
+ $('agendaPerson').addEventListener('change',renderPersonalAgenda);$('swapWith').addEventListener('change',renderPersonalAgenda);
  $('ruleSelfTest').onclick=runRuleSelfTests;$('integrityRun').onclick=showIndependentAudit;
  $('precisionAll').onclick=async()=>{
   precisionStopAll=false;

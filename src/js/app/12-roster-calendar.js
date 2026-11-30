@@ -307,6 +307,13 @@ function showSwapOptions(){
 function applySwap(pool,t,u,X){
  if(!$('assignOperator').value.trim()){$('assignInfo').textContent='請填寫本次操作者，再確認調班。';$('assignOperator').focus();return;}
  if(!allowFreshEdit()||!last)return;
+ const A=last.solutions[pool].res.get(t.key)||null,err=swapCore(pool,t,u,X,$('assignOperator').value.trim(),$('assignReason').value.trim());
+ if(err){$('assignInfo').textContent='⚠ 已保留原班表：'+err;return;}
+ $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
+ saveAutoNow();$('reviewHint').textContent=A?`✅ 已將 ${X.name} 與 ${A.name} 互換並固定兩班，變更已加入本機紀錄。`:`✅ 已將 ${X.name} 移到這班並固定，原本那班改為缺班。`;
+}
+// 互換的核心：X 接 t，t 原本的人（A）接 u（u 原本是 X 的）；兩班都固定。失敗時還原並回傳原因。
+function swapCore(pool,t,u,X,op,reason){
  const sol=last.solutions[pool],A=sol.res.get(t.key)||null,before=new Map([[t.key,A],[u.key,sol.res.get(u.key)]]);
  const pins={t:[Object.prototype.hasOwnProperty.call(pinnedShifts,t.key),pinnedShifts[t.key]],u:[Object.prototype.hasOwnProperty.call(pinnedShifts,u.key),pinnedShifts[u.key]]};
  const previousRef=scheduleReferenceCode(),oldForced={...forcedShifts};
@@ -317,12 +324,56 @@ function applySwap(pool,t,u,X){
  catch(e){
   for(const [k,p] of before)sol.res.set(k,p);
   for(const [k,[had,v]] of [[t.key,pins.t],[u.key,pins.u]]){if(had)pinnedShifts[k]=v;else delete pinnedShifts[k];}
-  forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;
+  forcedShifts=oldForced;recountSolution(sol,pool);return e.message;
  }
  const changes=[{pool,day:t.day,num:t.num,before:A?.id||null,after:X.id},{pool,day:u.day,num:u.num,before:X.id,after:A?.id||null}];
- appendChangeLog(A?'人工互換固定':'人工移班固定',changes,{by:$('assignOperator').value.trim(),reason:$('assignReason').value.trim(),beforeRef:previousRef,afterRef:scheduleReferenceCode()});
- $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
- saveAutoNow();$('reviewHint').textContent=A?`✅ 已將 ${X.name} 與 ${A.name} 互換並固定兩班，變更已加入本機紀錄。`:`✅ 已將 ${X.name} 移到這班並固定，原本那班改為缺班。`;
+ appendChangeLog(A?'人工互換固定':'人工移班固定',changes,{by:op,reason,beforeRef:previousRef,afterRef:scheduleReferenceCode()});
+ return '';
+}
+// 依人員 › 與其他人換哨：A、B 兩人之間所有互換後兩人都合規的組合（A 的 ta 給 B、B 的 tb 給 A）
+function pairSwaps(pool,A,B){
+ const sol=last.solutions[pool],mine=p=>sol.tasks.filter(t=>sol.res.get(t.key)?.key===p.key),aList=mine(A),bList=mine(B),out=[];
+ const peak=(p,list)=>fatigueProfile(pool,[...p.history,...list]).value,a0=peak(A,aList),b0=peak(B,bList);
+ for(const ta of aList)for(const tb of bList){
+  const aRest=aList.filter(x=>x!==ta),bRest=bList.filter(x=>x!==tb);
+  if(staticReason(B,ta)||conflict(B,ta,new Map([[B.key,[...B.history,...bRest]]])))continue;
+  if(staticReason(A,tb)||conflict(A,tb,new Map([[A.key,[...A.history,...aRest]]])))continue;
+  out.push({ta,tb,fatigue:[a0,peak(A,[...aRest,tb]),b0,peak(B,[...bRest,ta])]});
+ }
+ return out.sort((x,y)=>x.ta.day-y.ta.day||x.tb.day-y.tb.day||x.ta.num-y.ta.num);
+}
+function renderSwapPanel(pool,A){
+ const box=$('agendaSwap');if(!box)return;box.hidden=false;
+ const sel=$('swapWith'),old=sel.dataset.pool===pool?sel.value:'',rankList=selectableRanks[pool];
+ const others=last.m.staff[pool].filter(p=>p.key!==A.key).sort((a,b)=>{const ai=rankList.indexOf(a.rank),bi=rankList.indexOf(b.rank);return (ai<0?99:ai)-(bi<0?99:bi)||a.id.localeCompare(b.id);});
+ sel.dataset.pool=pool;
+ sel.innerHTML='<option value="">選擇要換的人</option>'+others.map(p=>`<option value="${esc(p.key)}">${esc(p.rank)} · ${esc(p.name)}（${esc(p.id)}）</option>`).join('');
+ if(others.some(p=>p.key===old))sel.value=old;
+ const list=$('swapList');list.replaceChildren();
+ const B=others.find(p=>p.key===sel.value);
+ if(!B){$('swapStatus').textContent='';return;}
+ const opts=pairSwaps(pool,A,B),md=t=>dateText(t.day).slice(5).replace('-','/')+'（'+weekday(t.day)+'）'+fmt(t);
+ $('swapStatus').textContent=opts.length?`${A.name} 和 ${B.name} 之間有 ${opts.length} 種互換方式（兩人都符合規則）：`:`${A.name} 和 ${B.name} 之間找不到互換後兩人都符合規則的組合，可以換別人試試。`;
+ for(const o of opts){
+  const row=document.createElement('div');row.className='swap-row';
+  const txt=document.createElement('span');txt.textContent=`${A.name} ${md(o.ta)}　⇄　${B.name} ${md(o.tb)}`;
+  const btn=document.createElement('button');btn.type='button';btn.className='mini primary';btn.textContent='互換';btn.onclick=()=>applyPairSwap(pool,A,B,o.ta,o.tb);
+  const note=document.createElement('small');const [a0,a1,b0,b1]=o.fatigue.map(fatigueText);note.textContent=`疲勞值最高：${A.name} ${a0}→${a1}、${B.name} ${b0}→${b1}`;
+  row.append(txt,btn,note);list.append(row);
+ }
+}
+function applyPairSwap(pool,A,B,ta,tb){
+ const op=$('swapOperator').value.trim();
+ if(!op){$('swapStatus').textContent='請填寫本次操作者，再按互換。';$('swapOperator').focus();return;}
+ if(!allowFreshEdit()||!last)return;
+ const sol=last.solutions[pool];
+ if(sol.res.get(ta.key)?.key!==A.key||sol.res.get(tb.key)?.key!==B.key){$('swapStatus').textContent='班表剛剛有變動，請重新選擇。';renderPersonalAgenda();return;}
+ const err=swapCore(pool,ta,tb,B,op,$('swapReason').value.trim());
+ if(err){$('swapStatus').textContent='⚠ 已保留原班表：'+err;return;}
+ $('swapReason').value='';render();showIndependentAudit();saveAutoNow();
+ const md=t=>dateText(t.day).slice(5).replace('-','/')+' '+fmt(t);
+ $('reviewHint').textContent=`✅ 已互換並固定：${A.name} 改站 ${md(tb)}、${B.name} 改站 ${md(ta)}，變更已加入本機紀錄。`;
+ renderPersonalAgenda();$('swapStatus').textContent=$('reviewHint').textContent;
 }
 // 強制補人（例外）：缺班或已有人的班都可以；個人限制與班次衝突都可忽略，只有這一班（和當時衝突的那幾班）豁免。核准人、原因可不填。
 function forceOffer(box,pool,t,X,reason,A){
