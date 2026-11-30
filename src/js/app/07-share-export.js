@@ -194,6 +194,19 @@ function previewReadonly(){
 }
 
 function readonlyShareName(){return `唯讀班表_${activeMonth}_${isLocked()?'已封存_非核定':'草稿'}.html`;}
+// 每人本月的休假、督伙、值星等紀錄（分享連結用）：[[類別序,起日,迄日],…]，日期為本月幾號，同類相連的日子合併
+const ROSTER_EVENT_LABELS=['休假','受訓','值星','督伙','夜查','車勤','業參日'];
+function monthEventsOf(p){
+ const first=last.m.month.first,lastDay=last.m.month.last,dom=d=>Number(dateText(d).slice(8,10)),out=[];
+ for(const e of p.events||[]){
+  const k=ROSTER_EVENT_LABELS.indexOf(e.type);if(k<0||e.end<first||e.start>lastDay)continue;
+  out.push([k,dom(Math.max(e.start,first)),dom(Math.min(e.end,lastDay))]);
+ }
+ out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const merged=[];for(const r of out){const q=merged[merged.length-1];if(q&&q[0]===r[0]&&r[1]<=q[2]+1)q[2]=Math.max(q[2],r[2]);else merged.push(r.slice());}
+ return merged.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+const shareEventsOn=()=>!$('shareEvents')||$('shareEvents').checked;
 // 全單位班表連結：整個月的班表壓縮後放在連結 # 後面（格式見 src/js/mini-pages.js 的 #roster=）
 function rosterLinkData(){
  const B64=RosterMini.B64,names=[],ranks=[],pr=[],index=new Map(),k={},hol=new Set();
@@ -212,11 +225,14 @@ function rosterLinkData(){
   }
   k[pool]=ordered?{s:slots,d,a}:{s:slots,d,x,a};
  }
- return {v:3,m:activeMonth,st:isLocked()?'a':'d',ref:scheduleReferenceCode(),c:localToday(),n:names,r:ranks,pr,k,h:[...hol].sort((p,q)=>p-q)};
+ const out={v:3,m:activeMonth,st:isLocked()?'a':'d',ref:scheduleReferenceCode(),c:localToday(),n:names,r:ranks,pr,k,h:[...hol].sort((p,q)=>p-q)};
+ if(shareEventsOn()){const e=[];for(const pool of ['door','officer'])for(const p of last.m.staff[pool])for(const r of monthEventsOf(p))e.push(index.get(p.key),...r);
+  if(e.length){out.el=ROSTER_EVENT_LABELS;out.e=e;}}
+ return out;
 }
 let rosterLinkCache={fp:'',promise:null};
 function rosterLinkMessage(){
- const fp=readonlyFingerprint();
+ const fp=readonlyFingerprint()+'|'+shareEventsOn();
  if(rosterLinkCache.fp!==fp)rosterLinkCache={fp,promise:RosterMini.rosterLink(rosterLinkData()).then(url=>{
   const [y,m]=activeMonth.split('-').map(Number);
   return y+' 年 '+m+' 月勤務班表（'+(isLocked()?'已封存':'草稿，尚未封存')+'）：點開後輸入自己的姓名，就能看到自己的班並加入手機行事曆。\n'+url;})};
@@ -276,7 +292,7 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.14','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.15','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){
@@ -293,7 +309,8 @@ function personShifts(pool,staff){const sol=last.solutions[pool];return sol.task
 function personalLinkFor(pool,staff){
  const own=personShifts(pool,staff);
  return RosterMini.personalLink({m:activeMonth,n:staff.name||staff.id,r:staff.rank||'',k:pool,st:isLocked()?'a':'d',ref:scheduleReferenceCode(),c:localToday(),
-  s:own.map(t=>[Number(dateText(t.day).slice(8,10)),t.start,t.dur,t.num,t.holiday?1:0])});
+  s:own.map(t=>[Number(dateText(t.day).slice(8,10)),t.start,t.dur,t.num,t.holiday?1:0]),
+  ...(shareEventsOn()?{e:monthEventsOf(staff).map(([k,a,b])=>[ROSTER_EVENT_LABELS[k],a,b])}:{})});
 }
 function personShiftText(pool,staff,format='block',links=false){
  const week='日一二三四五六',mo=last.m.month,label=pool==='door'?'大門衛哨':'安全士官';

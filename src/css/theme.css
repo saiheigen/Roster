@@ -106,6 +106,12 @@ html.mini-mode body{background:var(--duty-board)}
 .mini-pool{margin:14px 0 8px;font-size:16px}
 .mini-day-list .mini-shift{grid-template-columns:5.2em 1fr auto}
 .mini-day-list .mini-time{font-size:18px}
+/* 休假與其他勤務（督伙、值星…）：比班次淡一點，不和站哨混淆 */
+.mini-event{grid-template-columns:1fr auto auto;background:#f6f8f7;border-style:dashed}
+.mini-event .mini-time{font-size:17px;color:var(--duty-green-deep)}
+.mini-event.is-leave .mini-time{color:#5d6b74}
+.mini-day-list .mini-event{grid-template-columns:4.2em 1fr}
+.mini-day-list .mini-event .mini-time{font-size:16px}
 
 /* 指定本班人員：全部人員與互換選項 */
 .assign-swaps{display:grid;gap:8px;margin:4px 0 12px;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--duty-line,#dde3df)}

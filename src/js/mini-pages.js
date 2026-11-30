@@ -23,7 +23,8 @@
  }
 
  // ---------- 個人班表 ----------
- // 資料格式 v1：{v,m:'YYYY-MM',n:姓名,r:級職,k:'door'|'officer',st:'a'封存|'d'草稿,ref:版次,c:產生日,s:[[日,開始時,時數,班序,假日0/1],…]}
+ // 資料格式 v1：{v,m:'YYYY-MM',n:姓名,r:級職,k:'door'|'officer',st:'a'封存|'d'草稿,ref:版次,c:產生日,s:[[日,開始時,時數,班序,假日0/1],…],
+ //            e:[[類別,起日,迄日],…]（選填：休假、督伙、值星等，日期為本月幾號）}
  const poolName=k=>k==='officer'?'安全士官':'大門衛哨';
  function personalLink(data){return baseUrl()+'#my='+encode({v:1,...data});}
  function shiftsOf(data){
@@ -96,6 +97,18 @@
   }
   if(!shifts.length)list.append(el('li','mini-empty','本月沒有排到班。'));
   root.append(list);
+  const events=(data.e||[]).filter(r=>Array.isArray(r)&&r.length>=3);
+  if(events.length){
+   root.append(el('h2','mini-pool','本月休假與其他勤務'));
+   const ev=el('ol','mini-shifts mini-events');
+   const md=d=>pad(m)+'/'+pad(d)+'（'+WEEK[new Date(Date.UTC(y,m-1,d)).getUTCDay()]+'）';
+   for(const [label,a,b] of events.slice().sort((p,q)=>p[1]-q[1])){
+    const li=el('li','mini-shift mini-event'+(label==='休假'?' is-leave':''));
+    li.append(el('span','mini-date',a===b?md(a):md(a)+' – '+md(b)),el('b','mini-time',String(label)),el('small','',a===b?'':(b-a+1)+' 天'));
+    ev.append(li);
+   }
+   root.append(ev);
+  }
   if(shifts.length){
    const box=el('section','mini-actions');
    const label=el('label','mini-field');label.append(el('span','','提醒'));
@@ -112,7 +125,8 @@
  // ---------- 全單位班表 ----------
  // 連結裡的資料（v3，壓縮後放在 # 後面；134 人整月約 2,800 字元，LINE 單則上限約 5,000 字）：
  //   {v:3,m:'YYYY-MM',st,ref,c,n:[姓名…],r:[級職清單],pr:[每人級職序…],h:[假日的日期…],
- //    k:{door:{s:[[開始時,時數,班序]…],d:[每天幾班…],x:'每班的時段序（每字一班，若每天依序排滿則省略）',a:'每班的人員序（每兩字一班，__ 為缺班）'},officer:{…}}}
+ //    k:{door:{s:[[開始時,時數,班序]…],d:[每天幾班…],x:'每班的時段序（每字一班，若每天依序排滿則省略）',a:'每班的人員序（每兩字一班，__ 為缺班）'},officer:{…}},
+ //    el:[類別名稱…],e:[人員序,類別序,起日,迄日, …]（選填：休假、督伙、值星等）}
  // 讀進來後轉成 {p:[[姓名,級職]…],k:{door:{s,t:[日,時段序,人員序(-1 缺班),…]}}} 給畫面使用
  // 壓縮用瀏覽器內建的 CompressionStream（排班人的裝置）；解壓縮用自帶的 RosterInflate，舊手機也能開
  async function deflateRaw(bytes){
@@ -144,7 +158,9 @@
     t.push(di+1,si,v===4095?-1:v);}});
    k[pool]={s:P.s,t};
   }
-  return {...R,p,k};
+  const ev=new Map();
+  if(Array.isArray(R.e)&&Array.isArray(R.el))for(let i=0;i+3<R.e.length;i+=4){const who=R.e[i],label=R.el[R.e[i+1]];if(label===undefined)continue;if(!ev.has(who))ev.set(who,[]);ev.get(who).push([label,R.e[i+2],R.e[i+3]]);}
+  return {...R,p,k,ev};
  }
  // 把全單位資料轉成某個人的個人班表資料（與 #my= 同格式），沿用個人班表頁
  function personOf(R,idx){
@@ -198,6 +214,14 @@
       if(!rows.length)ol.append(el('li','mini-empty','當天沒有班。'));
       out.append(ol);
      }
+     if(R.ev&&R.ev.size){   // 當天的值星、督伙等（休假只列人數）
+      const by=new Map();let leave=0;
+      for(const [who,list] of R.ev)for(const [label,a,b] of list)if(a<=d&&d<=b){if(label==='休假'){leave++;continue;}if(!by.has(label))by.set(label,[]);by.get(label).push(R.p[who][0]);}
+      if(by.size||leave){out.append(el('h2','mini-pool','當天其他勤務'));const ul=el('ul','mini-shifts mini-events');
+       for(const [label,names] of by){const li=el('li','mini-shift mini-event');li.append(el('b','mini-time',label),el('span','mini-date',names.join('、')));ul.append(li);}
+       if(leave){const li=el('li','mini-shift mini-event is-leave');li.append(el('b','mini-time','休假'),el('span','mini-date',leave+' 人'));ul.append(li);}
+       out.append(ul);}
+     }
     };
     sel.onchange=draw;draw();
    }
@@ -205,7 +229,7 @@
   };
   const openPerson=i=>{
    const x=R.p[i],own=personOf(R,i),k=own.door?'door':own.officer?'officer':'door';
-   renderMy({m:R.m,n:x[0],r:x[1],k,st:R.st,ref:R.ref,c:R.c,s:own[k]||[]},()=>show('me'));
+   renderMy({m:R.m,n:x[0],r:x[1],k,st:R.st,ref:R.ref,c:R.c,s:own[k]||[],e:(R.ev&&R.ev.get(i))||[]},()=>show('me'));
   };
   const me=store.get('roster.me'),mine=me?R.p.findIndex(x=>x[0]===me):-1;
   if(mine>=0)openPerson(mine);else show('me');
