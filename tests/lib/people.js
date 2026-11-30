@@ -47,8 +47,9 @@ async function peopleFeatures(K, target) {
     const tooLong = ics.split('\r\n').filter(l => Buffer.byteLength(l) > 75).length;
     const night = data.s.find(e => e[1] === 22);
     let timeOk = true, detail = '';
-    if (night) { // 22:00 台灣時間 = 當天 14:00 UTC
-      const d = data.m.replace('-', '') + String(night[0]).padStart(2, '0'); timeOk = ics.includes('DTSTART:' + d + 'T140000Z'); detail = '夜哨 ' + d + ' 22:00 → ' + d + 'T140000Z';
+    if (night) { // 第 1 班 22–24 是前一天晚上：12/12 第 1 班＝12/11 22:00 台灣時間＝12/11 14:00 UTC
+      const prev = new Date(Date.UTC(Number(data.m.slice(0, 4)), Number(data.m.slice(5, 7)) - 1, night[0] - 1));
+      const d = prev.toISOString().slice(0, 10).replace(/-/g, ''); timeOk = ics.includes('DTSTART:' + d + 'T140000Z'); detail = '第 1 班 ' + night[0] + ' 日 → ' + d + 'T140000Z';
     }
     ok('行事曆檔：每班一個事件、時間與提醒正確', events === mine.length && timeOk && ics.includes('TRIGGER:-PT30M') && /^BEGIN:VCALENDAR\r\n/.test(ics) && ics.endsWith('END:VCALENDAR\r\n'), `事件 ${events}／${mine.length}；${detail}`);
     ok('行事曆檔：每行不超過 75 位元組（中文已折行）', tooLong === 0, tooLong + ' 行過長');

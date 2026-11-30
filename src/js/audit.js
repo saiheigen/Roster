@@ -34,11 +34,12 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(d<anchor[rule.r[0]]+rule.r[1]||d>anchor[rule.r[2]]+rule.r[3])continue;
      if(rule.weekend&&!(wday(d)===0||wday(d)===6))continue;
      if(rule.slots==='night'&&!(t.start<6||t.start>=22))continue;
-     if(rule.hours){const [from,to]=rule.hours;if(t.start>=to||t.start+t.dur<=from)continue;}
+     const clock=t.start<0?t.start+24:t.start;   // 第 1 班記成 -2，時鐘上是 22 時
+     if(rule.hours){const [from,to]=rule.hours;if(clock>=to||clock+t.dur<=from)continue;}
      // 限排：星期與時段都符合才可排（班要整段落在時段內）
-     if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=t.start&&t.start+t.dur<=e.hours[1])continue;
+     if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=clock&&clock+t.dur<=e.hours[1])continue;
      if(rule.slots==='noon'&&t.start!==12)continue;
-     if(rule.slots==='early'&&t.start>=(pool==='door'?8:6))continue;
+     if(rule.slots==='early'&&clock>=(pool==='door'?8:6))continue;
      blocked=true;break;
     }
     if(blocked)add(actualNames[pool]+' '+dateText(d)+' '+p.id+' 不符合'+e.type+'禁排');

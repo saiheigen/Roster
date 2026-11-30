@@ -18,9 +18,11 @@ const normalizeSexToken=sex=>{
  if(['其他','X','x','O','o'].includes(s))return {value:'其他',unknown:false};
  return {value:'',unknown:true};
 };
+// 班次時間以「這一天 0 時」為基準：第 1 班 22–24 是前一天晚上，所以記成 -2～0（例：12/08 第 1 班＝12/07 22:00–24:00）。
+// 休息時數、夜哨晚數都直接用這個時間計算；畫面與行事曆顯示時再換回 22–24（見 clockStart）。
 const slots={
- door:[{num:1,start:22,end:24},{num:2,start:0,end:2},{num:3,start:2,end:4},{num:4,start:4,end:6},{num:5,start:6,end:8},{num:6,start:8,end:10},{num:7,start:10,end:12},{num:8,start:12,end:14},{num:9,start:14,end:16},{num:10,start:16,end:18},{num:11,start:18,end:20},{num:12,start:20,end:22}],
- officer:[{num:1,start:22,end:24},{num:2,start:0,end:2},{num:3,start:2,end:4},{num:4,start:4,end:6},{num:5,start:6,end:12},{num:6,start:12,end:18},{num:7,start:18,end:22}]
+ door:[{num:1,start:-2,end:0},{num:2,start:0,end:2},{num:3,start:2,end:4},{num:4,start:4,end:6},{num:5,start:6,end:8},{num:6,start:8,end:10},{num:7,start:10,end:12},{num:8,start:12,end:14},{num:9,start:14,end:16},{num:10,start:16,end:18},{num:11,start:18,end:20},{num:12,start:20,end:22}],
+ officer:[{num:1,start:-2,end:0},{num:2,start:0,end:2},{num:3,start:2,end:4},{num:4,start:4,end:6},{num:5,start:6,end:12},{num:6,start:12,end:18},{num:7,start:18,end:22}]
 };
 let last=null,currentPool='door',missingOnly=false;
 const pad=n=>String(n).padStart(2,'0');
@@ -287,6 +289,11 @@ function build(){const month=monthVal(),warnings=[],errors=[],staff={door:[],off
  return {month,staff,tasks,hist,warnings,errors,autoCarry,autoCarryPeople,yearSuspectRows};
 }
 function night(t){return t.start<6||t.start>=22;}
+// 時鐘上的開始時刻（22–24 班記成 -2，顯示為 22）
+function clockStart(t){return (t.start+24)%24;}
+// 已封存、在 v10.18 以前排的班表：當時把第 1 班 22–24 當成「當天晚上」。只為了照原樣檢視，暫時切回舊的時間算法。
+let legacyEveningSlots=false;
+function setEveningLegacy(on){legacyEveningSlots=!!on;for(const pool of ['door','officer']){const s=slots[pool].find(x=>x.num===1);s.start=on?22:-2;s.end=on?24:0;}}
 function noon(t){return (t.pool==='door'&&t.start===12)||(t.pool==='officer'&&t.start===12);}
 function sundayStay(t){return weekday(t.day)==='日'&&(t.pool==='door'? t.start>=6&&t.start<22:t.start===18);}
 
