@@ -45,17 +45,19 @@ function checkDump(name, dump, errors, extra = '') {
 // 規則參數變體：用來確認「改規則表數值」確實讓排班、巡檢、修復與精算都跟著改。
 const VARIANTS = {
   '預設': [],
-  '休息8小時': [['restHours:6,', 'restHours:8,']],
+  '休息6小時': [['restHours:10,', 'restHours:6, ']],
   '最多連站1天': [['maxConsecutiveDays:2, // 大門', 'maxConsecutiveDays:1, // 大門']],
   '同時段3天內不重複': [['sameSlotWindowDays:2,', 'sameSlotWindowDays:3,']],
   '安官站一歇一（v9.0 以前）': [['minGapDays:1,', 'minGapDays:2,']],
   '安官隔3天': [['minGapDays:1,', 'minGapDays:3,']],
-  '安官最多連站1天': [['maxConsecutiveDays:2, // 安官', 'maxConsecutiveDays:1, // 安官']],
-  '安官休息10小時': [['restHours:6           // 安官', 'restHours:10          // 安官']],
+  '安官最多連站1天': [['maxConsecutiveDays:3, // 安官', 'maxConsecutiveDays:1, // 安官']],
+  '安官休息8小時': [['restHours:12          // 安官', 'restHours:8           // 安官']],
   '留守隔2週': [['sundayStayGapWeeks:1,', 'sundayStayGapWeeks:2,']],
   '夜哨最多連續1晚': [['maxConsecutiveNights:2', 'maxConsecutiveNights:1']],
   '夜哨不限連續晚數': [['maxConsecutiveNights:2', 'maxConsecutiveNights:0']],
-  '同日最多2班': [['dailyMaxShifts:3,', 'dailyMaxShifts:2,'], ['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']],
+  '相鄰兩天最多2班': [['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']],
+  '任7天不限': [['weekMaxShifts:4,', 'weekMaxShifts:0,'], ['weekMaxShifts:3,', 'weekMaxShifts:0,']],
+  '同時段每月最多2次': [['sameSlotMonthMax:3,', 'sameSlotMonthMax:2,']],
   '疲勞值上限': [['fatigueCap:null,      // 疲勞值上限（見下方', 'fatigueCap:3,         // 疲勞值上限（見下方'], ['fatigueCap:null,      // 疲勞值上限；null', 'fatigueCap:5.5,       // 疲勞值上限；null']]
 };
 

@@ -4,8 +4,9 @@ function eventRuleReason(e,t,p){
   if(rule.pool&&rule.pool!==p.pool)continue;
   const lo=(rule.r[0]==='S'?e.start:e.end)+rule.r[1],hi=(rule.r[2]==='S'?e.start:e.end)+rule.r[3],d=t.day;
   if(d<lo||d>hi)continue;
-  if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
+  if(rule.weekend&&!(['六','日'].includes(weekday(d))||(rule.holiday&&t.holiday)))continue;
   if(rule.slots==='night'&&!night(t))continue;
+  if(rule.slots==='eve'&&t.start<22)continue;
   if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
   if(rule.only){
    const wd='日一二三四五六'.indexOf(weekday(d));
@@ -64,7 +65,13 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
   for(const d of days){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});if(f>cap200)return '疲勞值超過上限 '+(cap200/200);}
  }
  if(t.pool==='door'&&sameDay+1+Math.max(prev,next)>D.twoDayMaxShifts)return '大門相鄰兩日合計最多'+guardNumeral(D.twoDayMaxShifts)+'班';
- if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
+ if(t.pool==='door'&&sameDay>=doorDailyMax())return '大門同日最多'+guardNumeral(doorDailyMax())+'班';
+ // 任 7 天內最多幾班（含上月）
+ const WK=GUARD_SHIFT_RULES[t.pool].weekMaxShifts;
+ if(WK){for(let s0=t.day-6;s0<=t.day;s0++){let n=1;for(const u of own)if(u.day>=s0&&u.day<=s0+6)n++;if(n>WK)return '任七天內超過'+guardNumeral(WK)+'班';}}
+ // 同一時段每月最多幾次（只算本月）
+ const SM=S.sameSlotMonthMax;
+ if(SM){let n=1;for(const u of own)if(!u.hist&&u.num===t.num)n++;if(n>SM)return '同一時段本月超過'+guardNumeral(SM)+'次';}
  return '';
 }
 // 強制補人（例外）：例外班 X 不檢查個人限制（在 recountSolution 處理）；X 與核准的配對班之間不算違規，其他一律照規則。
@@ -102,9 +109,12 @@ function fatigueProfile(pool,list){
 const fatigueText=v=>String(Math.round(v*100)/100);
 function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
 function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
+// 目標班數依「在營天數」分配：這天至少有一班可以排就算在營（休假、受訓、值星後休班等整天不能排的日子不算）。
+// 免夜哨、義務役週末、營站等「只擋部分時段」的限制不會讓目標變少；實際排不下時由 planTargets 依可排班數調整。
+function presentDays(m,pool,p){const days=new Set();for(const t of m.tasks[pool])if(!days.has(t.day)&&!staticReason(p,t))days.add(t.day);return days.size;}
 function calcGoals(m,pool,staticOpts){
  const people=m.staff[pool],count=m.tasks[pool].length;
- const weights=people.map(p=>Math.max(0,staticOpts.get(p.key)||0)*p.weight);
+ const weights=people.map(p=>(staticOpts.get(p.key)||0)>0?presentDays(m,pool,p)*p.weight:0);
  const total=weights.reduce((a,b)=>a+b,0),goals=new Map();
  if(total===0){people.forEach(p=>goals.set(p.key,0));return goals;}
  let base=weights.map(w=>Math.floor(count*w/total));

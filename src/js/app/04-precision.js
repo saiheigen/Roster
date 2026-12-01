@@ -179,6 +179,53 @@ function pointsPolish(base,pool,src,pins,objectives){
  const after=holidayImbalance(mt,a);
  return {changed,before:before.value,after:after.value,ptsBefore,ptsAfter:ref[ref.length-2],assignments:a};
 }
+// 第 7、8 項（排在所有已證明目標之後）：疲勞值與時段分散的精修。
+// 兩人互換班次：前面每一項目標都不能變差（依完整規則判定合法）；再比「每人本月最高疲勞值」由高到低排序後的序列
+// （先讓最累的人變輕，再看第二累的…），相同時再比時段分散（同一時段重複、兩班間隔不到 72 小時都扣分）。
+// 用固定亂數種子與固定次數，同樣的資料一定得到同樣的結果。
+async function spreadPolish(base,pool,src,objectives,{tries=120000,check=()=>{}}={}){
+ const staff=base.m.staff[pool],mt=base.m.tasks[pool],sol=base.solutions[pool],index=new Map(staff.map((p,i)=>[p.id,i]));
+ const a=mt.map(t=>{const w=sol.res.get(t.key);return w?index.get(w.id):-1;});
+ const fixed=new Set(src.pins.map(x=>x[0]));mt.forEach((t,j)=>{if(forcedHeld(sol,t.key))fixed.add(j);});
+ const own=staff.map(p=>new Set());a.forEach((p,j)=>{if(p>=0)own[p].add(j);});
+ const listOf=(p,set)=>[...staff[p].history,...[...set].map(j=>mt[j])];
+ const fat=(p,set)=>Math.round(fatigueProfile(pool,listOf(p,set)).value*200);
+ const spread=(p,set)=>{
+  const cur=[...set].map(j=>mt[j]),c={};let s=0;
+  for(const t of cur)c[t.num]=(c[t.num]||0)+1;for(const n of Object.values(c))if(n>1)s+=3*(n-1)**2;
+  const at=[...staff[p].history,...cur].map(t=>24*t.day+t.start).sort((x,y)=>x-y);
+  for(let i=1;i<at.length;i++){const g=at[i]-at[i-1];if(g<72)s+=((72-g)/24)**2;}
+  return s;
+ };
+ const F=staff.map((_,p)=>fat(p,own[p])),SP=staff.map((_,p)=>spread(p,own[p]));
+ const desc=arr=>arr.slice().sort((x,y)=>y-x);
+ const cmp=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
+ const before={max:Math.max(0,...F)/200,spread:SP.reduce((x,y)=>x+y,0)};
+ let ref=objectives(src,a),order=desc(F),total=before.spread,changed=false;
+ const movable=a.map((p,j)=>p>=0&&!fixed.has(j)?j:-1).filter(j=>j>=0);
+ if(movable.length<2)return {changed:false,before,after:before,assignments:a};
+ const legal=(p,drop,add)=>{const person=staff[p],list=[...person.history,...[...own[p]].filter(k=>k!==drop).map(k=>mt[k])];
+  return !staticReason(person,mt[add])&&!conflict(person,mt[add],new Map([[person.key,list]]));};
+ const rnd=seeded(9173+mt.length*31+staff.length);
+ for(let i=0;i<tries;i++){
+  if(i%4000===0){await new Promise(r=>setTimeout(r,0));check();}
+  const j=movable[Math.floor(rnd()*movable.length)],k=movable[Math.floor(rnd()*movable.length)],p=a[j],q=a[k];
+  if(p===q)continue;
+  const P=new Set(own[p]);P.delete(j);P.add(k);const Q=new Set(own[q]);Q.delete(k);Q.add(j);
+  const fp=fat(p,P),fq=fat(q,Q),nF=F.slice();nF[p]=fp;nF[q]=fq;
+  const nOrder=desc(nF),c=cmp(nOrder,order);
+  let sp=0,sq=0;
+  if(c>0)continue;
+  if(c===0){sp=spread(p,P);sq=spread(q,Q);if(sp+sq>=SP[p]+SP[q]-1e-9)continue;}
+  if(!legal(p,j,k)||!legal(q,k,j))continue;
+  a[j]=q;a[k]=p;
+  const v=objectives(src,a);
+  if(v.some((x,n)=>x>ref[n]+1e-9*Math.max(1,Math.abs(ref[n])))){a[j]=p;a[k]=q;continue;}
+  if(c!==0){sp=spread(p,P);sq=spread(q,Q);}
+  own[p]=P;own[q]=Q;F[p]=fp;F[q]=fq;total+=sp+sq-SP[p]-SP[q];SP[p]=sp;SP[q]=sq;order=nOrder;ref=v;changed=true;
+ }
+ return {changed,before,after:{max:Math.max(0,...F)/200,spread:total},assignments:a};
+}
 let precisionStopAll=false;
 function proofFor(pool){
  if(!last)return null;
@@ -261,9 +308,9 @@ function gapAnalysis(pool){
   obj[key]=val;let n=0;try{n=greedy(people,baseOcc()).length;}finally{obj[key]=old;}
   if(n)rules.push({n,text:`${f[1]}：${old} → ${val} ${String(f[2]).replace(/（.*$/,'')}`});
  };
- if(pool==='door'){tryRule('shift.door.maxConsecutiveDays',1);tryRule('shift.door.restHours',-2);tryRule('shift.door.dailyMaxShifts',1);tryRule('shift.door.dailyMaxHours',2);tryRule('shift.door.twoDayMaxShifts',1);}
- else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);}
- tryRule('shift.shared.sameSlotWindowDays',-1);
+ if(pool==='door'){tryRule('shift.door.maxConsecutiveDays',1);tryRule('shift.door.restHours',-2);if(R.door.weekMaxShifts)tryRule('shift.door.weekMaxShifts',1);tryRule('shift.door.twoDayMaxShifts',1);}
+ else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);if(R.officer.weekMaxShifts)tryRule('shift.officer.weekMaxShifts',1);}
+ tryRule('shift.shared.sameSlotWindowDays',-1);if(R.shared.sameSlotMonthMax)tryRule('shift.shared.sameSlotMonthMax',1);
  if(R.shared.maxConsecutiveNights)tryRule('shift.shared.maxConsecutiveNights',1);
  if(R[pool].fatigueCap!=null)tryRule('shift.'+pool+'.fatigueCap',1);
  rules.sort((a,b)=>b.n-a.n);
@@ -386,7 +433,7 @@ function pointsProblemKey(src){
 }
 async function runPrecision(pool,draft=null,group=null){
  const officer=pool==='officer',label=officer?'安官':'大門',objectives=officer?officerObjectives:doorObjectives;
- const labels=officer?['缺班','個人目標偏差 L1（已計折抵）',burdenOn()?'勤務負擔點數':'艱苦哨與時數公平分數','假日班公平']:['缺班','同日額外班次','個人目標偏差 L1','本月連站兩天（人次）',burdenOn()?'勤務負擔點數':'艱苦哨分數','假日班公平'];
+ const labels=officer?['缺班','個人目標偏差 L1（已計折抵）','本月連站兩天（人次）','勤務負擔點數','假日班公平']:['缺班','同日額外班次','個人目標偏差 L1','本月連站兩天（人次）','勤務負擔點數','假日班公平'];
  const panel=precisionPart(pool,'Panel'),report=precisionPart(pool,'Report'),status=$('offlineReport');
  if(offlineJobs.size&&!group&&!draft?.parallel){status.textContent='請先停止正在執行的精修，再啟動精算。';return;}
  if(!draft&&(!last||!allowFreshEdit()||loadedSig!==currentInputSig())){status.textContent='請先建立有效的本月班表。';return;}
@@ -513,6 +560,27 @@ async function runPrecision(pool,draft=null,group=null){
    }else if(polished.before>0)holidayNote='　假日班已無法在不影響其他目標下再平均。';
    else if(!holidaySkipped)holidayNote='';
   }catch(e){holidayNote='　假日班公平精修略過：'+e.message+'。';}
+  // 第 7、8 項：疲勞值與時段分散精修（前面各項不變差）
+  let spreadNote='';
+  try{
+   const sp=await spreadPolish(base,pool,src,objectives,{tries:draft?60000:240000,check});
+   if(sp.changed){
+    check();
+    const previous=base.solutions,ids=compactAssignments(previous);
+    ids[pool]=offlineAssignments({status:'FEASIBLE',assignments:sp.assignments},src,base.m.staff[pool]);
+    const candidate=cloneSearchCandidate(base.m,previous,ids);
+    verifyOptimization(base.m,candidate,pins,{door:previous.door.missing,officer:previous.officer.missing});
+    const before=draft?null:scheduleRows(previous),beforeRef=draft?null:scheduleReferenceCode();
+    base.solutions=candidate;snapshot.signature=precisionPoolSignature(candidate,pool);
+    try{if(!draft){render();if(showIndependentAudit().issues.length)throw Error('獨立巡檢未通過');}}
+    catch(e){base.solutions=previous;snapshot.signature=precisionPoolSignature(previous,pool);if(!draft)render();throw e;}
+    signature=precisionPoolSignature(candidate,pool);
+    if(!draft){appendChangeLog(label+'疲勞值與時段分散精修',shiftDiff(before,scheduleRows(candidate)),{reason:'兩人互換班次，最累的人變輕、同時段不集中；前面各項目標都不變差',beforeRef,afterRef:scheduleReferenceCode()});
+     renderChangeHistory();if(!saveAutoNow())saveWarning='。本機自動存檔失敗，請使用「備份全部」';}
+    spreadNote='　疲勞值精修：最高 '+fatigueText(sp.before.max)+' → '+fatigueText(sp.after.max)+'，時段分散扣分 '+sp.before.spread.toFixed(1)+' → '+sp.after.spread.toFixed(1)+'。';
+   }
+  }catch(e){if(!current())throw e;spreadNote='　疲勞值精修略過：'+e.message+'。';}
+  holidayNote+=spreadNote;
   // 精修後若已達理論下限（每人總班數固定、全部填滿時的有效下限），假日班公平也就證明最優；表格同步更新。
   let holidayProvenByBound=false;
   if(holidaySkipped){
@@ -544,7 +612,7 @@ async function runPrecision(pool,draft=null,group=null){
  {const rec=appStore.months[activeMonth];if(rec&&snapshot.month===activeMonth){rec.proof={...(rec.proof||{}),[pool]:{...snapshot}};if(typeof saveAutoSoon==='function')saveAutoSoon();}}
  if(typeof renderQualitySummary==='function')renderQualitySummary();
  const device=safetyHit?'（本次運算受裝置速度影響，換一台裝置重排可能略有不同）':'';
- return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達一鍵排班運算上限），建議到班表頁「最佳化與修復」按「精算並證明最優」。':label+(burdenOn()?'勤務負擔點數':'艱苦哨')+'／連站等次要公平項目已達一鍵排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
+ return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達一鍵排班運算上限），建議到班表頁「最佳化與修復」按「精算並證明最優」。':label+('勤務負擔點數')+'／連站等次要公平項目已達一鍵排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
 }
 
 // #endregion

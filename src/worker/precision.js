@@ -34,7 +34,7 @@ function improveDoorTimes(src,initial){
   if(!allowed[p].has(to))return false;
   for(const k of own[p])if(k!==from&&incompatibleDoorSlots(src.tasks[k],src.tasks[to]))return false;
   if(!nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]))return false;
-  return fatigueOk(src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
+  return aggregateOk('door',src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
  }
  let previous=doorObjectives(src,a)[4],changed=true;
  while(changed){
@@ -119,6 +119,7 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
    for(const {t,v} of slots){if(!byDay.has(t.day))byDay.set(t.day,[]);byDay.get(t.day).push([__fatigue.byNum[t.num],v]);local.set(t.day,t.day-tasks[0].day);}
    fatigueRows(person,byDay,d=>dayFlags.get(local.get(d))||null,row=>rows.push(row));
   }
+  aggregateRows('door',person,slots.map(({t,v})=>[t.day,t.num,v]),row=>rows.push(row),'wk'+p);
   if(stage<2)continue;
   const c=count('c'+p,names),goal=person.goal;
   if(fixedGoals)bounds.push(c+' = '+goal);
@@ -321,7 +322,7 @@ function searchDoorTimes(src,initial,floor,onBest){
    const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
    if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
    if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
-   if(__fatigue&&(!fatigueOk(people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!fatigueOk(people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
+   if(aggregateOn('door')&&(!aggregateOk('door',people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!aggregateOk('door',people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
    shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
    const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
    const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
@@ -435,10 +436,10 @@ function officerFrame(src){
  }
  return {src,tasks,people,first,days,pins,allowed,capacity,goalTotal,lowerL1};
 }
-function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categoryOnly=false,cuts,lock,fixHoles=null}){
+function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categoryOnly=false,cuts,lock,fixHoles=null,pairsMode=false,pairsCap=null}){
  const {tasks,people,first,days,pins,allowed,capacity}=f;
  const lp=officerLP(),{rows,binary,bounds,cost,sum,expr,total}=lp;
- const slotVars=tasks.map(()=>[]),holes=[],errors=[],categoryTotals=[[],[],[]],fairTerms=[],lockTerms=[];
+ const slotVars=tasks.map(()=>[]),holes=[],errors=[],categoryTotals=[[],[],[]],fairTerms=[],lockTerms=[],pairVars=[];
  const band=t=>t.night?0:t.noon?1:t.dur===4?3:2;
  const offDay=(list,gap)=>{
   const ds=[...list.keys()].sort((a,b)=>a-b);
@@ -491,6 +492,9 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
    if(pins.get(j)===p)rows.push(x+' = 1');
   }
   offDay(byDay,__shiftRules.officer.minGapDays);
+  // 連站兩天（人次）：前一天與這一天都站時 zp＝1（最小化或設上限時自然取到正確值）
+  if(!categoryOnly&&(pairsMode||pairsCap!=null))for(const [d,xs] of byDay){const prev=byDay.get(d-1);if(!prev)continue;
+   const z='zp'+p+'_'+d;binary.push(z);pairVars.push(z);rows.push(sum([...xs,...prev])+' - '+z+' <= 1');}
   // 最多連站天數（含前後月份已排的日子）與跨日休息時數
   if(__shiftRules.officer.minGapDays<=1&&__shiftRules.officer.maxConsecutiveDays){
    const KO=__shiftRules.officer.maxConsecutiveDays,hist=edgeHistory(people[p],days);
@@ -505,6 +509,8 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
   }
   for(const m of byNumber.values())offDay(m,__shiftRules.shared.sameSlotWindowDays+1);
   if(!categoryOnly)nightWindows(nightEntries,people[p].nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  // 任 7 天上限、同一時段每月上限（類別模型只有日別變數，只加 7 天上限）
+  aggregateRows('officer',people[p],categoryOnly?[...byDay].flatMap(([d,xs])=>xs.map(x=>[d+first,x,x])):[...dayTasks].flatMap(([d,list])=>list.map(([t,x])=>[d+first,t.num,x])),row=>rows.push(row),'wk'+p);
   if(!categoryOnly&&__fatigue){
    const byDay=new Map();
    for(const [d,list] of dayTasks)byDay.set(d+first,list.map(([t,x])=>[__fatigue.byNum[t.num],x]));
@@ -611,9 +617,11 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
  if(stage===0)cost.push(...holes);
  if(stage>0&&!allFilled)rows.push(sum(holes)+' = '+(tasks.length-filled));
  if(!groups&&stage===1){
-  if(targetL1!=null)rows.push(sum(errors)+' <= '+targetL1);
+  if(pairsMode){rows.push(sum(errors)+' <= '+l1);cost.push(...pairVars);}
+  else if(targetL1!=null)rows.push(sum(errors)+' <= '+targetL1);
   else cost.push(...errors);
  }
+ if(!groups&&stage>=2&&pairsCap!=null)rows.push(sum(pairVars)+' <= '+pairsCap);
  if(!groups&&stage>=2){
   rows.push(sum(errors)+' <= '+l1);
   if(stage===3)rows.push(sum(lockTerms)+' <= '+(50*lock+0.5/(filled*filled)));
@@ -688,9 +696,9 @@ function officerTimes(f,initial,accept){
    a[j]=q;a[k]=p;
    if(tasks[j].day!==tasks[k].day&&(!officerRunsOk(f,a,p)||!officerRunsOk(f,a,q))){a[j]=p;a[k]=q;continue;}
    if(!officerNightsOk(f,a,p)||!officerNightsOk(f,a,q)){a[j]=p;a[k]=q;continue;}
-   if(__fatigue&&(!fatigueOk(f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!fatigueOk(f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
+   if(aggregateOn('officer')&&(!aggregateOk('officer',f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!aggregateOk('officer',f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
    const s=scores(a);
-   if(s[2]<best[2]){best=s;changed=true;}else{a[j]=p;a[k]=q;}
+   if(compareDoorObjectives(s,best)<0){best=s;changed=true;}else{a[j]=p;a[k]=q;}
   }
   if(changed)accept(a.slice());
  }
@@ -700,7 +708,7 @@ function solveOfficerPrecision(highs,src,send){
  if(!tasks.length||tasks.length%7||tasks.some((t,j)=>t.num!==j%7+1||t.day!==f.first+Math.floor(j/7)||
     t.dur!==[2,2,2,2,6,6,4][j%7]||!!t.night!==(j%7<4)||!!t.noon!==(j%7===5)))throw Error('安官時段格式不符');
  let best=src.baseline.map(p=>p??-1),score=officerObjectives(src,best),proven=0,ptsTimed=false,ptsRestricted=false;
- const emit=phase=>send({phase,proven:ptsTimed?Math.min(proven,2):proven,scores:score,assignments:best});
+ const emit=phase=>send({phase,proven:ptsTimed?Math.min(proven,3):proven,scores:score,assignments:best});
  let ptsBound=null;
  const fin=r=>ptsTimed?{...r,status:'OPTIMAL',holidayUnproven:true,pointsUnproven:true,pointsTimedOut:!ptsRestricted,pointsRestricted:ptsRestricted,pointsBound:ptsBound}:r;
  function consider(a){
@@ -751,7 +759,16 @@ function solveOfficerPrecision(highs,src,send){
   consider(def.read(r));if(Math.abs(r.ObjectiveValue-score[1])>1e-6)throw Error('安官班數偏差複核失敗');
  }
  proven=2;emit('已證明最低缺班數與班數偏差');
- if(src.points&&score[2]!==0){
+ // 第 3 項：安官連站兩天（人次）最少；之後各項都鎖在這個值
+ if(score[2]>0){
+  emit('正在證明安官連站兩天的最小值');
+  draftStage(120);
+  const def=officerAssignmentModel(f,{stage:1,filled,l1:score[1],pairsMode:true}),r=solveDoorModel(highs,def,best,opt,consider);
+  if(r.Status!=='Optimal')throw Error('安官連站證明未完成');
+  consider(def.read(r));if(Math.abs(r.ObjectiveValue-score[2])>1e-6)throw Error('安官連站複核失敗');
+ }
+ proven=3;emit('已證明安官連站兩天最少');
+ if(src.points&&score[3]!==0){
   // 有缺班：缺的班維持空缺（數量已證明最少），其餘班次照樣平衡點數，但不宣稱最優
   const holeSet=filled!==tasks.length?new Set(best.flatMap((p,j)=>p<0?[j]:[])):null;
   if(holeSet){ptsRestricted=true;emit('安官有缺班：缺的班維持空缺，其餘班次照樣平衡勤務負擔點數');}
@@ -772,7 +789,7 @@ function solveOfficerPrecision(highs,src,send){
   addPts(best);
   // 上次精算留下的下限：同一份資料仍然有效。目前班表的點數一旦等於這個下限，就證明已是最優
   if(!holeSet&&Number.isFinite(src.pointsLB))ptsBound=src.pointsLB;
-  const atBound=()=>ptsBound!==null&&score[2]<=ptsBound+1e-9*Math.max(1,score[2]);
+  const atBound=()=>ptsBound!==null&&score[3]<=ptsBound+1e-9*Math.max(1,score[3]);
   // 大型鄰域搜尋（LNS）：每輪只讓幾位安官（點數偏高與偏低各半）彼此重新分配手上的班，其他人完全不動，
   // 用整數規劃求這一小組的最佳分配。小問題幾秒內解完，能穩定改善點數；但只是改善，不構成整體最優證明。
   // 用時間預算的前 45%；剩下的時間照舊做整體證明（從改善後的班表出發，較容易完成）。
@@ -783,21 +800,21 @@ function solveOfficerPrecision(highs,src,send){
    const dev=a=>{const d=people.map(w=>filled*(w.burdenOffset||0));a.forEach((p,j)=>{if(p>=0&&live(j))d[p]+=filled*src.points[j]-PT;});return d;};
    const take=(list,k)=>{const c=list.slice(),out=[];while(out.length<k&&c.length)out.push(c.splice(Math.floor(rnd()*c.length),1)[0]);return out;};
    const size=Math.min(people.length,6),third=Math.max(3,Math.ceil(people.length/3));
-   while(rounds<300&&stall<15&&score[2]>1e-9&&!atBound()&&Date.now()<lnsEnd-500){
+   while(rounds<300&&stall<15&&score[3]>1e-9&&!atBound()&&Date.now()<lnsEnd-500){
     rounds++;
     const d=dev(best),order=people.map((_,p)=>p).sort((x,y)=>d[y]-d[x]||x-y);
     const group=new Set([...take(order.slice(0,third),size>>1),...take(order.slice(-third),size-(size>>1))]);
-    const before=score[2];
+    const before=score[3];
     for(let again=0;again<3;again++){
      const left=(lnsEnd-Date.now())/1000;if(left<0.5)break;
-     const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts,fixHoles:holeSet,choices:(j,p)=>best[j]===p||(group.has(p)&&group.has(best[j]))});
+     const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],pairsCap:score[2],cuts,fixHoles:holeSet,choices:(j,p)=>best[j]===p||(group.has(p)&&group.has(best[j]))});
      let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:Math.min(8,left)},consider);}catch(_){break;}
      if(r.Status!=='Optimal')break;
      const a=def.read(r);consider(a);
      // 近似目標（切平面）在這一小組已最佳；若真實點數沒改善，補上切平面再解一次
-     if(score[2]<before-1e-9||!addPts(a))break;
+     if(score[3]<before-1e-9||!addPts(a))break;
     }
-    if(score[2]<before-1e-9){stall=0;emit('安官勤務負擔點數：小組重新分配改善到 '+score[2].toFixed(2)+'（第 '+rounds+' 輪）');}else stall++;
+    if(score[3]<before-1e-9){stall=0;emit('安官勤務負擔點數：小組重新分配改善到 '+score[3].toFixed(2)+'（第 '+rounds+' 輪）');}else stall++;
    }
   }
   for(let iter=0;;iter++){
@@ -805,7 +822,7 @@ function solveOfficerPrecision(highs,src,send){
    if(atBound()){emit('安官勤務負擔點數已達上次精算算出的下限');break;}
    emit('正在證明安官勤務負擔點數最優');
    const left=(ptsEnd-Date.now())/1000;if(left<=0.5){ptsTimed=true;break;}
-   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts,fixHoles:holeSet});
+   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],pairsCap:score[2],cuts,fixHoles:holeSet});
    let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:left},consider);}
    catch(e){
     if(Date.now()>=ptsEnd-1000){
@@ -816,61 +833,15 @@ function solveOfficerPrecision(highs,src,send){
     throw e;}
    if(r.Status!=='Optimal'){if(Date.now()>=ptsEnd-1000){ptsTimed=true;break;}throw Error('安官勤務負擔點數證明未完成');}
    const a=def.read(r);consider(a);
-   emit('安官勤務負擔點數：下限 '+(r.ObjectiveValue/50).toFixed(2)+'，目前 '+score[2].toFixed(2)+'（第 '+(iter+1)+' 輪）');
-   if(r.ObjectiveValue>=score[2]*50-1e-6*Math.max(1,score[2]*50))break;
+   emit('安官勤務負擔點數：下限 '+(r.ObjectiveValue/50).toFixed(2)+'，目前 '+score[3].toFixed(2)+'（第 '+(iter+1)+' 輪）');
+   if(r.ObjectiveValue>=score[3]*50-1e-6*Math.max(1,score[3]*50))break;
    if(!addPts(a))throw Error('安官勤務負擔點數評分與下限不一致');
   }
  }
  if(src.points&&ptsRestricted)ptsTimed=true;
- if(!src.points&&score[2]!==0)officerTimes(f,best,consider);
- let floor=0;
- if(!src.points&&score[2]!==0&&filled===tasks.length){
-  emit('計算夜哨、午哨與勤務時數的共同下限');
-  const patterns=officerPatterns(f,score[1],score[2]),master=patterns&&officerMaster(highs,patterns);
-  if(master){
-   floor=master.floor;
-   for(const groups of [master.chosen,master.near]){
-    if(Math.abs(score[2]-floor)<1e-9)break;
-    emit('將安官配額排入實際時段，艱苦哨下限 '+floor.toFixed(2));
-    const daily=officerAssignmentModel(f,{stage:2,filled,groups,categoryOnly:true});
-    const d=highs.solve(daily.lp,{...opt,time_limit:10});
-    if(d.Status==='Optimal'){
-     const choices=(j,p)=>{const t=tasks[j],band=t.night?0:t.noon?1:t.dur===4?3:2;return d.Columns['w'+p+'_'+(t.day-f.first)+'_'+band]?.Primal>.5;};
-     const slots=officerAssignmentModel(f,{stage:2,filled,groups,choices});
-     const r=highs.solve(slots.lp,{...opt,time_limit:8});
-     if(r.Status==='Optimal')consider(slots.read(r));
-    }
-   }
-  }
- }
- if(score[2]<floor-1e-8)throw Error('安官艱苦哨低於求解下限，證明需重新核對');
- if(!src.points&&score[2]>floor+1e-9){
-  const cuts=new Map();
-  function addCuts(a){
-   const per=people.map(()=>[0,0,0,0]),tot=[0,0,0];
-   a.forEach((p,j)=>{if(p<0)return;const t=tasks[j],b=[+t.night,+t.noon,t.dur];per[p][3]++;b.forEach((n,k)=>{per[p][k]+=n;tot[k]+=n;});});
-   let added=false;
-   per.forEach((v,p)=>tot.forEach((g,k)=>{
-    const key='k'+p+'_'+k,e=filled*v[k]-g*v[3];if(!cuts.has(key))cuts.set(key,new Set([0]));
-    if(!cuts.get(key).has(e)){cuts.get(key).add(e);added=true;}
-   }));return added;
-  }
-  addCuts(best);
-  for(;;){
-   emit('正在證明安官艱苦哨最優'+(floor?'，已知下限 '+floor.toFixed(2):''));
-   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts});
-   draftStage(15);
-   const r=solveDoorModel(highs,def,best,opt,consider);
-   if(r.Status!=='Optimal')throw Error('安官艱苦哨證明未完成');
-   const a=def.read(r);consider(a);
-   const scale=50*filled*filled;
-   if(Math.round(r.ObjectiveValue*filled*filled)>=Math.round(score[2]*scale))break;
-   if(!addCuts(a))throw Error('安官艱苦哨評分與下限不一致');
-  }
- }
- proven=3;if(score[3]===0&&!ptsTimed)proven=4;
- emit(ptsRestricted?'有缺班：其餘班次的勤務負擔點數已平衡（不另證明）':ptsTimed?'勤務負擔點數已達時限，接著在點數不變差的前提下改善假日班':'三項安官目標均已證明最優');
- if(proven===3){
+ proven=4;if(score[4]===0&&!ptsTimed)proven=5;
+ emit(ptsRestricted?'有缺班：其餘班次的勤務負擔點數已平衡（不另證明）':ptsTimed?'勤務負擔點數已達時限，接著在點數不變差的前提下改善假日班':'四項安官目標均已證明最優');
+ if(proven===4){
   if(filled!==tasks.length){emit('安官有缺班，假日班公平不另證明');return fin({status:'OPTIMAL',holidayUnproven:true});}
   const cuts=new Map();
   const addCuts=a=>{
@@ -882,8 +853,8 @@ function solveOfficerPrecision(highs,src,send){
     if(!cuts.get(key).has(e)){cuts.get(key).add(e);added=true;}
    }));return added;
   };
-  const atBound=()=>{if(score[1]!==0)return false;const counts=people.map((_,p)=>best.filter(q=>q===p).length),lb=holidayLowerBound(src,counts,true);return lb!==null&&score[3]<=lb+1e-9;};
-  if(atBound()){proven=4;emit(ptsTimed?'假日班已達理論下限':'四項安官目標均已證明最優（假日班已達理論下限）');return fin({status:'OPTIMAL'});}
+  const atBound=()=>{if(score[1]!==0)return false;const counts=people.map((_,p)=>best.filter(q=>q===p).length),lb=holidayLowerBound(src,counts,true);return lb!==null&&score[4]<=lb+1e-9;};
+  if(atBound()){proven=5;emit(ptsTimed?'假日班已達理論下限':'五項安官目標均已證明最優（假日班已達理論下限）');return fin({status:'OPTIMAL'});}
   if(!(src.holidaySeconds>0))return fin({status:'OPTIMAL',holidayUnproven:true});
   const holidayEnd=Date.now()+src.holidaySeconds*1000,timedOut={status:'OPTIMAL',holidayUnproven:true,holidayTimedOut:true};
   addCuts(best);let done=false;
@@ -891,26 +862,26 @@ function solveOfficerPrecision(highs,src,send){
    const left=(holidayEnd-Date.now())/1000;if(left<=0.5)return fin(timedOut);
    if(atBound()){done=true;break;}
    emit('正在證明安官假日班公平的最小值（第 '+(iter+1)+' 輪）');
-   const def=officerAssignmentModel(f,{stage:3,filled,l1:score[1],cuts,lock:score[2]});
+   const def=officerAssignmentModel(f,{stage:3,filled,l1:score[1],pairsCap:score[2],cuts,lock:score[3]});
    let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:left},consider);}
    catch(e){if(Date.now()>=holidayEnd-1000)return fin(timedOut);throw e;}
    if(r.Status!=='Optimal')throw Error('安官假日班公平證明未完成');
    const a=def.read(r),q=officerObjectives(src,a);
-   if(q[0]!==score[0]||q[1]!==score[1])throw Error('安官假日班：高優先目標複核失敗');
-   const added=addCuts(a),tol=1e-9*Math.max(1,Math.abs(score[2]));
-   if(q[2]>score[2]+tol){if(!added)throw Error('安官假日班：艱苦哨鎖定複核失敗');continue;}
+   if(q[0]!==score[0]||q[1]!==score[1]||q[2]!==score[2])throw Error('安官假日班：高優先目標複核失敗');
+   const added=addCuts(a),tol=1e-9*Math.max(1,Math.abs(score[3]));
+   if(q[3]>score[3]+tol){if(!added)throw Error('安官假日班：艱苦哨鎖定複核失敗');continue;}
    consider(a);
    // 點數模式為精確寫法：求解器的目標值等於真實假日分數就是最優，不必再補切線重解
-   if(!added||(src.points&&Math.abs(r.ObjectiveValue-q[3])<=1e-6*Math.max(1,q[3]))){
-    if(Math.abs(r.ObjectiveValue-q[3])>1e-6)throw Error('安官假日班分數複核失敗');
-    if(q[3]>score[3]+1e-12)throw Error('安官假日班：最優解與已知班表不一致');
+   if(!added||(src.points&&Math.abs(r.ObjectiveValue-q[4])<=1e-6*Math.max(1,q[4]))){
+    if(Math.abs(r.ObjectiveValue-q[4])>1e-6)throw Error('安官假日班分數複核失敗');
+    if(q[4]>score[4]+1e-12)throw Error('安官假日班：最優解與已知班表不一致');
     done=true;
    }
   }
   if(!done)throw Error('安官假日班公平未能在迭代上限內完成證明');
-  proven=4;
+  proven=5;
  }
- emit(ptsTimed?'假日班公平已改善（勤務負擔點數未完成證明）':'四項安官目標均已證明最優');return fin({status:'OPTIMAL'});
+ emit(ptsTimed?'假日班公平已改善（勤務負擔點數未完成證明）':'五項安官目標均已證明最優');return fin({status:'OPTIMAL'});
 }
 
 // 大門「同日額外班次」與「個人目標偏差」的理論下限。

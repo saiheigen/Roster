@@ -89,6 +89,35 @@ function renderPersonalAgenda(){
  $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}${fp.day!=null?` · 疲勞值最高 ${fatigueText(fp.value)}（${dateText(fp.day).slice(5).replace('-','/')}${fcap!=null?'，上限 '+fcap:''}）`:''}`;
  $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''} · 疲勞 ${fatigueText(fp.byDay.get(t.day)??0)}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
  renderSwapPanel(pool,p);
+ const box=$('agendaExplain');box.hidden=false;$('agendaExplainText').textContent=explainPerson(pool,p);$('agendaExplainStatus').textContent='';
+}
+// 解釋卡：用排班人看得懂的話說明這個人的班數怎麼來（可直接貼給當事人）
+function explainPerson(pool,p){
+ const m=last.m,sol=last.solutions[pool],tasks=m.tasks[pool],people=m.staff[pool],st=sol.stats.find(s=>s.p.key===p.key)||{};
+ const own=personShifts(pool,p),month=m.month,days=month.last-month.first+1,n=tasks.length,names={door:'大門',officer:'安官'};
+ // 整天不能排的日子，依第一個擋住的原因分類
+ const off=new Map();
+ for(let d=month.first;d<=month.last;d++){
+  const ts=tasks.filter(t=>t.day===d),why=ts.map(t=>staticReason(p,t));
+  if(why.every(Boolean)){const k=why[0].split('（')[0];off.set(k,(off.get(k)||0)+1);}
+ }
+ const present=presentDays(m,pool,p),avail=new Map();
+ for(const q of people){let c=0;for(const t of tasks)if(!staticReason(q,t))c++;avail.set(q.key,c);}
+ const totalW=people.reduce((s,q)=>s+((avail.get(q.key)||0)>0?presentDays(m,pool,q)*q.weight:0),0);
+ const per=totalW?n/totalW:0,cap=m.capInfo?.[pool]?.cap;
+ const pts=own.reduce((a,t)=>a+burdenScaled(pool,t)/2,0),allPts=sol.tasks.reduce((a,t)=>a+(sol.res.get(t.key)?burdenScaled(pool,t)/2:0),0),filled=sol.tasks.filter(t=>sol.res.get(t.key)).length;
+ const fair=filled?allPts/filled*own.length:0,fp=fatigueProfile(pool,[...p.history,...own]);
+ const lines=[];
+ lines.push(`${p.rank} ${p.name}（${names[pool]}）${month.y}/${month.m} 班數說明`);
+ lines.push(`1. 本月 ${names[pool]}共 ${n} 班，依每個人「在營天數」比例分配。`);
+ lines.push(`2. 你本月在營 ${present} 天（全月 ${days} 天${off.size?'；不在營：'+[...off].map(([k,v])=>k+' '+v+' 天').join('、'):''}）。`);
+ if(p.weight!==1)lines.push(`3. 業參比例 ${Math.round(p.weight*100)/100}，配額依比例打折。`);
+ lines.push(`${p.weight!==1?4:3}. 全體每 1 個在營天約分到 ${per.toFixed(3)} 班，所以基本配額 ${st.goal??0} 班。`);
+ const credits=[];if(p.mealCredit)credits.push('督伙折抵 '+p.mealCredit+' 班');if(p.carry)credits.push('上月多站折抵 '+p.carry+' 班');
+ lines.push(`${p.weight!==1?5:4}. ${credits.length?credits.join('、')+'，':''}再依大家能站的時段調整，建議實站 ${st.target??0} 班${Number.isFinite(cap)?'（每人上限 '+cap+' 班）':''}。`);
+ lines.push(`實際排了 ${own.length} 班${own.length!==(st.target??0)?'（和建議差 '+(own.length-(st.target??0))+' 班：規則限制下排不剛好）':''}。`);
+ lines.push(`勤務負擔點數 ${pts.toFixed(1)} 點，依班數平均應得 ${fair.toFixed(1)} 點；假日班 ${own.filter(t=>t.holiday).length} 班；疲勞值最高 ${fp.day!=null?fatigueText(fp.value):'0'}。`);
+ return lines.join('\n');
 }
 function render(){if(!last)return;checkPrecisionDisplay();recalcAudit();refreshReadonlyPanel();refreshMinimalPanel();renderChangeHistory();
  const {m,solutions}=last,door=solutions.door,off=solutions.officer,total=m.tasks.door.length+m.tasks.officer.length,filled=total-door.missing-off.missing,invalid=door.issues.length+off.issues.length+(last.auditIssues?.length||0);

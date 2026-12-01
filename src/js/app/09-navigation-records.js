@@ -115,7 +115,7 @@ function renderLookup(){
  const staff=monthKey===activeMonth?last.m.staff[p.pool].find(x=>x.id===p.id):null;
  if(staff){
   const mine=personShifts(p.pool,staff);
-  const pts=burdenOn()?mine.reduce((a,t)=>a+burdenScaled(p.pool,t)/2,0):null;
+  const pts=mine.reduce((a,t)=>a+burdenScaled(p.pool,t)/2,0);
   html+=`<h4>本月班次（${mine.length} 班${pts!==null?'，勤務點數 '+pts.toFixed(1):''}）</h4>`+
    (mine.length?`<ul class="lookup-shifts">${mine.map(t=>`<li>${dateText(t.day).slice(5)}（${wd(t.day)}）${fmt(t)}${t.holiday?' <span class="tag">假日</span>':''}</li>`).join('')}</ul>`:'<p class="help">本月沒有排到班。</p>')+
    `<label class="share-consent lookup-consent"><input id="lookupConsent" type="checkbox" ${$('shareConsent').checked?'checked':''}/><span>我了解內容包含姓名與勤務時間，會確認分享對象與管道符合單位規定。</span></label>`+
@@ -204,6 +204,49 @@ function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];con
  $('recordStatus').textContent=saved?(vault?'已登記 '+label+'。加密存檔狀態見頁首。':'已儲存 '+label+'。'):'⚠ '+label+' 已登記在本頁，但本機存檔失敗。請先備份再關閉。';
 }
 function invalidateResult(){stopOffline('');discardMinimal();closeReadonlyPreview();$('shareTextArea').value='';$('shareCopyBox').classList.add('hidden');if(last){cacheCurrentSchedule();last=null;loadedSig='';$('results').classList.add('hidden');$('noResults').classList.remove('hidden');}refreshDashboard();}
+// 人力預警：每個連續 7 天，估算「最多能站的班數」與需要的班數。
+// 每人每天最多能站幾班（大門依休息時數推得、安官 1 班），7 天內再受連站天數與「任 7 天上限」限制；這是上限估計，排不滿的地方一定排不滿。
+function manpowerForecast(m){
+ const out={};
+ for(const pool of ['door','officer']){
+  const tasks=m.tasks[pool],people=m.staff[pool],first=m.month.first,last=m.month.last,per=slots[pool].length;
+  const dayCap=pool==='door'?doorDailyMax():1,R=GUARD_SHIFT_RULES[pool],K=R.maxConsecutiveDays||7,WK=R.weekMaxShifts||Infinity;
+  const maxDays=pool==='officer'&&R.minGapDays>1?Math.ceil(7/R.minGapDays):7-Math.floor(7/(K+1));
+  const cap=people.map(p=>{const c=new Map();for(const t of tasks)if(!staticReason(p,t))c.set(t.day,Math.min(dayCap,(c.get(t.day)||0)+1));return c;});
+  const away=people.map(p=>{const s=new Set();for(let d=first;d<=last;d++)if(!(cap[people.indexOf(p)].get(d)))s.add(d);return s;});
+  const windows=[];
+  for(let a=first;a+6<=last;a++){
+   let supply=0;
+   people.forEach((p,i)=>{const ds=[];for(let d=a;d<a+7;d++)if(cap[i].get(d))ds.push(cap[i].get(d));ds.sort((x,y)=>y-x);supply+=Math.min(WK,ds.slice(0,maxDays).reduce((x,y)=>x+y,0));});
+   const need=7*per;windows.push({a,supply,need,ratio:supply/need});
+  }
+  const short=[];
+  for(const w of windows.slice().sort((x,y)=>x.ratio-y.ratio)){
+   if(w.ratio>=1.25)break;if(short.some(s=>Math.abs(s.a-w.a)<7))continue;
+   const gone=people.map((p,i)=>({p,n:[...away[i]].filter(d=>d>=w.a&&d<w.a+7).length})).filter(x=>x.n>=3).sort((x,y)=>y.n-x.n);
+   const deficit=Math.ceil(1.25*w.need-w.supply),each=Math.min(WK,maxDays*dayCap);
+   short.push({...w,gone,move:Math.max(1,Math.ceil(deficit/each))});
+   if(short.length>=3)break;
+  }
+  out[pool]={windows,short};
+ }
+ return out;
+}
+function renderManpower(m){
+ const box=$('reviewManpower');if(!box)return;
+ if(!m){box.textContent='';box.className='message hidden';return;}
+ const f=manpowerForecast(m),names={door:'大門',officer:'安官'},md=d=>dateText(d).slice(5).replace('-','/'),lines=[];let worst='';
+ for(const pool of ['door','officer']){
+  const {short,windows}=f[pool];
+  if(!short.length){const lo=windows.length?Math.min(...windows.map(w=>w.ratio)):1;lines.push(`${names[pool]}：人力足夠（最緊的 7 天可用量是需要量的 ${Math.round(lo*100)}%）。`);continue;}
+  for(const s of short){
+   const bad=s.ratio<1;if(bad)worst='error';else if(!worst)worst='warn';
+   lines.push(`${names[pool]} ${md(s.a)}–${md(s.a+6)}：最多能排 ${s.supply} 班，需要 ${s.need} 班${bad?'，一定會缺班':'，很緊'}。`+
+    (s.gone.length?`這 7 天大多不在的人：${s.gone.slice(0,8).map(x=>x.p.name+'（'+x.n+' 天）').join('、')}。把其中約 ${s.move} 人的假錯開，人力就比較寬鬆。`:''));
+  }
+ }
+ box.className='message '+(worst||'');box.textContent='人力預警\n'+lines.join('\n');
+}
 function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('door').length+' 人';$('reviewOfficer').textContent=rosterPersons('officer').length+' 人';$('reviewEvents').textContent=recordIds.reduce((s,id)=>s+countRows(id),0)+' 筆';
  try{const m=build();
   const hasDistantDate=m.warnings.some(w=>w.code==='DATE_YEAR_FAR');
@@ -221,6 +264,7 @@ function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('d
   $('run').disabled=m.errors.length>0||mustReviewYear;$('reviewClearPins').classList.toggle('hidden',!Object.keys(pinnedShifts).length);
   $('reviewInfo').textContent=m.warnings.length?m.warnings.map(w=>w.msg).join('\n'):'已提供跨月已排班次。';
   if(m.warnings.length)$('reviewInfo').className='message warn';else $('reviewInfo').className='review-info';
+  try{renderManpower(m.errors.length?null:m);}catch(_){}
   return m;
  }catch(e){$('reviewValidation').className='message error';$('reviewValidation').textContent='資料讀取錯誤：'+e.message;$('run').disabled=true;return null;}
 }

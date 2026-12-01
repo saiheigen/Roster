@@ -1,6 +1,6 @@
 
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
-var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
+var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:3,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
 // 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
 var __fatigue=null;
@@ -71,7 +71,42 @@ function useDraftLimits(highs,draft){
 }
 function workLimitError(){const e=Error('一鍵排班運算量已達上限');e.workLimit=true;return e;}
 function stayRepeat(gap){const w=__shiftRules.shared.sundayStayGapWeeks;return gap>0&&gap%7===0&&gap<=7*w;}
-function doorDayCap(){const D=__shiftRules.door;return Math.min(D.dailyMaxShifts,Math.floor(D.dailyMaxHours/2));}
+function doorDayCap(){const D=__shiftRules.door;return Math.min(D.twoDayMaxShifts,Math.floor(22/(2+D.restHours))+1);}
+// 任 7 天上限與同一時段每月上限。person.weekHist＝[[絕對日,班數],…]（前後月份）
+function aggregateOn(pool){return !!(__fatigue||__shiftRules[pool].weekMaxShifts||__shiftRules.shared.sameSlotMonthMax);}
+// 啟發式用：此人站 assigned（任務序）時是否符合疲勞值、任 7 天、同時段每月上限
+function aggregateOk(pool,person,tasks,assigned){
+ if(__fatigue&&!fatigueOk(person,tasks,assigned))return false;
+ const WK=__shiftRules[pool].weekMaxShifts||0,SM=__shiftRules.shared.sameSlotMonthMax||0;
+ if(SM){const c={};for(const j of assigned){const n=tasks[j].num;c[n]=(c[n]||0)+1;if(c[n]>SM)return false;}}
+ if(WK){
+  const cnt=new Map(person.weekHist||[]);for(const j of assigned){const d=tasks[j].day;cnt.set(d,(cnt.get(d)||0)+1);}
+  for(const j of assigned){const d=tasks[j].day;for(let s0=d-6;s0<=d;s0++){let n=0;for(let k=s0;k<s0+7;k++)n+=cnt.get(k)||0;if(n>WK)return false;}}
+ }
+ return true;
+}
+// 模型用：entries＝[[絕對日,班序,變數],…]（此人在模型裡的所有班變數）
+// prefix：給「某天站幾班」的輔助變數命名（同一模型內每人不同）；一天只有一個變數時直接用它
+function aggregateRows(pool,person,entries,add,prefix){
+ const WK=__shiftRules[pool].weekMaxShifts||0,SM=__shiftRules.shared.sameSlotMonthMax||0;
+ if(SM){const by=new Map();for(const [,n,v] of entries){if(!by.has(n))by.set(n,[]);by.get(n).push(v);}
+  for(const vs of by.values())if(vs.length>SM)add(vs.join(' + ')+' <= '+SM);}
+ if(WK&&entries.length){
+  const hist=new Map(person.weekHist||[]),byDay=new Map();
+  for(const [d,,v] of entries){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(v);}
+  const dayTerm=new Map(),size=new Map();
+  for(const [d,vs] of byDay){
+   if(vs.length===1){dayTerm.set(d,vs[0]);size.set(d,1);continue;}
+   const w=prefix+'_'+d;add(w+' - '+vs.join(' - ')+' = 0');dayTerm.set(d,w);size.set(d,vs.length);
+  }
+  const ds=[...byDay.keys()],lo=Math.min(...ds)-6,hi=Math.max(...ds);
+  for(let s0=lo;s0<=hi;s0++){
+   const vs=[];let most=0,h=0;
+   for(let k=s0;k<s0+7;k++){h+=hist.get(k)||0;if(dayTerm.has(k)){vs.push(dayTerm.get(k));most+=size.get(k);}}
+   const cap=WK-h;if(most>cap)add(vs.join(' + ')+' <= '+Math.max(0,cap));
+  }
+ }
+}
 // 夜哨連續晚數：夜哨（22–06）歸到它開始的那一晚（22–24 算當天，00–06 算前一天）。person.nightHist＝前後月份已站夜哨的晚（絕對日數）。
 function nightOf(t){return t.start>=22?t.day:t.day-1;}
 function nightLimit(){return (__shiftRules.shared&&__shiftRules.shared.maxConsecutiveNights)||0;}
@@ -138,27 +173,28 @@ function doorObjectives(src, assignments) {
  return [tasks.length-filled,extra,l1,pairs,harsh/(10*(filled||1)**2),holiday/((filled||1)**2)];
 }
 function officerObjectives(src,assignments){
- const staff=src.people.map(()=>({count:0,night:0,noon:0,hours:0,hol:0,pts:0,slots:new Map()}));
+ const staff=src.people.map(()=>({count:0,night:0,noon:0,hours:0,hol:0,pts:0,slots:new Map(),days:new Set()}));
  let filled=0,nights=0,noons=0,hours=0,hols=0,ptsTotal=0;
  assignments.forEach((p,j)=>{
   if(p==null||p<0)return;
   const t=src.tasks[j],w=staff[p];
-  filled++;w.count++;w.hours+=t.dur;hours+=t.dur;
+  filled++;w.count++;w.hours+=t.dur;hours+=t.dur;w.days.add(t.day);
   if(src.points){w.pts+=src.points[j];ptsTotal+=src.points[j];}
   if(t.holiday){hols++;w.hol++;}
   if(t.night){nights++;w.night++;}
   if(t.noon){noons++;w.noon++;}
   if(t.night||t.noon)w.slots.set(t.num,(w.slots.get(t.num)||0)+1);
  });
- let l1=0,cost=0,holiday=0;
+ let l1=0,cost=0,holiday=0,pairs=0;
  staff.forEach((w,p)=>{
   l1+=Math.abs(w.count-src.people[p].goal);
+  for(const d of w.days)if(w.days.has(d-1))pairs++;
   holiday+=(filled*w.hol-hols*w.count)**2;
   if(src.points)cost+=50*(filled*w.pts-ptsTotal*w.count+filled*(src.people[p].burdenOffset||0))**2+200*(src.holidayWeight||0)*(filled*w.hol-hols*w.count)**2;
   else cost+=50*(filled*w.night-nights*w.count)**2+35*(filled*w.noon-noons*w.count)**2+(filled*w.hours-hours*w.count)**2;
   for(const n of w.slots.values())cost+=30*filled**2*(n-1)**2;
  });
- return [src.tasks.length-filled,l1,cost/(50*(filled||1)**2),holiday/((filled||1)**2)];
+ return [src.tasks.length-filled,l1,pairs,cost/(50*(filled||1)**2),holiday/((filled||1)**2)];
 }
 
 // 假日班公平的下界：每人總班數固定時，忽略日曆只看「每人最多可拿幾個假日班」，

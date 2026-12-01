@@ -15,8 +15,9 @@ function eventBlocks(rules, e, t, pool) {
     const at = { S: e.start, E: e.end };
     const lo = at[rule.r[0]] + rule.r[1], hi = at[rule.r[2]] + rule.r[3];
     if (t.day < lo || t.day > hi) continue;
-    if (rule.weekend && ![0, 6].includes(weekday(t.day))) continue;
+    if (rule.weekend && ![0, 6].includes(weekday(t.day)) && !(rule.holiday && t.holiday)) continue;
     if (rule.slots === 'night' && !isNight(t)) continue;
+    if (rule.slots === 'eve' && t.start < 22) continue;
     if (rule.hours && (t.start >= rule.hours[1] || t.start + t.dur <= rule.hours[0])) continue;  // 與禁排時段沒有重疊就可排
     if (rule.only) {  // 限排：白名單
       const fits = e.days.some(x => x === weekday(t.day)) && !(t.start < e.hours[0]) && !(t.start + t.dur > e.hours[1]);
@@ -104,6 +105,20 @@ function verifySchedule(dump) {
           if (s > Math.round(fcap * 200)) add(pool + ':fatigue', `${who} ${day} ${s / 200}`);
         }
       }
+      // 任 7 天內最多幾班（第三套寫法）：逐日滑動 7 天視窗
+      const WK = (pool === 'door' ? D : O).weekMaxShifts || 0;
+      if (WK && cur.length) {
+        const lo = Math.min(...cur.map(t => t.day)) - 6, hi = Math.max(...cur.map(t => t.day));
+        for (let a = lo; a <= hi; a++) {
+          const inWin = list.filter(t => t.day >= a && t.day <= a + 6);
+          if (inWin.length > WK && inWin.some(t => !t.hist)) add(pool + ':week-max', `${who} ${a} x${inWin.length}`);
+        }
+      }
+      // 同一時段每月最多幾次
+      if (S.sameSlotMonthMax) {
+        const per = new Map(); for (const t of cur) per.set(t.num, (per.get(t.num) || 0) + 1);
+        for (const [num, n] of per) if (n > S.sameSlotMonthMax) add(pool + ':slot-month-max', `${who} #${num} x${n}`);
+      }
       for (const [day, g] of byDay) {
         const touchesMonth = g.some(t => !t.hist) || (byDay.get(day + 1) || []).some(t => !t.hist);
         if (!touchesMonth) continue;
@@ -115,8 +130,6 @@ function verifySchedule(dump) {
           }
           continue;
         }
-        if (g.reduce((n, t) => n + t.dur, 0) > D.dailyMaxHours) add('door:daily-hours', `${who} ${day}`);
-        if (g.length > D.dailyMaxShifts) add('door:daily-shifts', `${who} ${day}`);
         const o = g.slice().sort((a, b) => a.start - b.start);
         for (let k = 1; k < o.length; k++) if (o[k].start - o[k - 1].end < D.restHours) add('door:same-day-rest', `${who} ${day}`);
         if (g.length + (byDay.get(day + 1) || []).length > D.twoDayMaxShifts) add('door:two-day', `${who} ${day}`);

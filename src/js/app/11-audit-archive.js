@@ -73,7 +73,7 @@ function toggleArchive(){
  }
  saveMonthSettings();cacheCurrentSchedule();const saved=appStore.months[activeMonth];
  saved.locked=true;saved.lockedAt=new Date().toISOString();saved.compensationOut=output;saved.inputSig=loadedSig;
- if(burdenOn())saved.burden=burdenDeltas(last.solutions);else delete saved.burden;
+ saved.burden=burdenDeltas(last.solutions);
  saveAutoNow();render();setStatus('已封存 '+activeMonth+'。本月已鎖定，次月可參照待減班數；仍須人工核對。');
 }
 function updateScheduleFreshness(){

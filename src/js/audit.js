@@ -32,8 +32,9 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(rule.pool&&rule.pool!==pool)continue;
      // 永久的勤務資格限制以 ±999999 天表示，因此用區間比較，不逐日列舉
      if(d<anchor[rule.r[0]]+rule.r[1]||d>anchor[rule.r[2]]+rule.r[3])continue;
-     if(rule.weekend&&!(wday(d)===0||wday(d)===6))continue;
+     if(rule.weekend&&!(wday(d)===0||wday(d)===6||(rule.holiday&&t.holiday)))continue;
      if(rule.slots==='night'&&!(t.start<6||t.start>=22))continue;
+     if(rule.slots==='eve'&&!(t.start>=22))continue;
      if(rule.hours){const [from,to]=rule.hours;if(t.start>=to||t.start+t.dur<=from)continue;}
      // 限排：星期與時段都符合才可排（班要整段落在時段內）
      if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=t.start&&t.start+t.dur<=e.hours[1])continue;
@@ -72,12 +73,20 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
     if(pool==='officer'&&GUARD_SHIFT_RULES.officer.minGapDays<=1){const KO=GUARD_SHIFT_RULES.officer.maxConsecutiveDays,span=Array.from({length:KO},(_,k)=>day-k-1);
      if(span.every(x=>dayGroups.has(x))&&[day,...span].some(x=>dayGroups.get(x).some(t=>!t.hist)))add(dateText(day)+' '+p.id+' 安官連續'+guardNumeral(KO+1)+'天站哨');}
     if(pool==='door'){
-     if(group.reduce((n,t)=>n+t.dur,0)>RD.dailyMaxHours)add(dateText(day)+' '+p.id+' 大門勤務超過'+RD.dailyMaxHours+'小時');
-     if(group.length>RD.dailyMaxShifts)add(dateText(day)+' '+p.id+' 大門同日超過'+RD.dailyMaxShifts+'班');
      const ordered=group.slice().sort((a,b)=>a.start-b.start);
      for(let k=1;k<ordered.length;k++)if(ordered[k].start-ordered[k-1].end<RD.restHours)add(dateText(day)+' '+p.id+' 兩班休息少於'+RD.restHours+'小時');
     }
    }
+   // 任 7 天內最多幾班：以每個本月站班日為終點或起點的 7 天視窗逐一數
+   const WK=GUARD_SHIFT_RULES[pool].weekMaxShifts;
+   if(WK){
+    const days=all.map(t=>t.day);
+    for(const t of all){if(t.hist)continue;
+     for(let first=t.day-6;first<=t.day;first++){const n=days.filter(d=>d>=first&&d<first+7).length;if(n>WK){add(p.id+' '+dateText(first)+' 起 7 天內 '+n+' 班，超過 '+WK+' 班');break;}}}
+   }
+   // 同一時段每月最多幾次（只算本月）
+   const SM=GUARD_SHIFT_RULES.shared.sameSlotMonthMax;
+   if(SM){const per={};for(const t of all)if(!t.hist)per[t.num]=(per[t.num]||0)+1;for(const k in per)if(per[k]>SM)add(p.id+' 第 '+k+' 班本月站 '+per[k]+' 次，超過 '+SM+' 次');}
    // 夜哨連續晚數：把夜哨換算成「第幾晚」（22 時起算當晚，06 時前算前一晚），找連續的晚
    const maxNights=typeof nightLimit==='function'?nightLimit():(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);
    if(maxNights){

@@ -47,6 +47,8 @@ function solverBuildRequest(m,solutions){
   }
   // 夜哨連續晚數：前後月份已站夜哨的晚
   people.forEach((p,i)=>{persons[i].nightHist=[...new Set(p.history.filter(night).map(t=>t.start>=22?t.day:t.day-1))];});
+  // 任 7 天上限：前後月份 6 天內的班
+  people.forEach((p,i)=>{const c=new Map();for(const t of p.history)if(t.day>=m.month.first-6&&t.day<=m.month.last+6)c.set(t.day,(c.get(t.day)||0)+1);persons[i].weekHist=[...c];});
   // 疲勞值：上個月最後幾天的班
   people.forEach((p,i)=>{persons[i].fatigueHist=p.history.filter(t=>t.day<m.month.first).map(t=>[t.day,fatigueLoad2(pool,t)]);});
   const personById=new Map(people.map((p,i)=>[p.id,i]));
@@ -61,8 +63,8 @@ function solverBuildRequest(m,solutions){
   tasks.forEach((t,j)=>{if(Object.prototype.hasOwnProperty.call(pinnedShifts,t.key)){
    const who=personById.get(pinnedShifts[t.key]);if(who===undefined)throw Error('人工固定人員不存在於名冊');pins.push([j,who]);
   }});
-  if(burdenOn()){const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
-  out[pool]={points:burdenOn()?tasks.map(t=>burdenScaled(pool,t)):undefined,holidayWeight:burdenOn()?GUARD_FAIRNESS.holidayWeight:0,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
+  {const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
+  out[pool]={points:tasks.map(t=>burdenScaled(pool,t)),holidayWeight:GUARD_FAIRNESS.holidayWeight,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
    stay:sundayStay(t),night:night(t),noon:noon(t),holiday:!!t.holiday})),people:persons,pins,rules:JSON.parse(JSON.stringify(GUARD_SHIFT_RULES)),
    fatigue:fatigueCap200(pool)?{cap:fatigueCap200(pool),decay:GUARD_FATIGUE_DECAY.slice(),byNum:Object.fromEntries(tasks.map(t=>[t.num,fatigueLoad2(pool,t)]))}:null,
    baseline:tasks.map(t=>{const assigned=res.res.get(t.key);return assigned?personById.get(assigned.id):null;})};

@@ -403,6 +403,7 @@ input[type=date],input[type=month]{min-height:44px}
 .quality-detail .error{color:#a33636}
 .agenda-fields{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:15px}
 .agenda-summary{font-size:12px;line-height:1.8;color:#526d7b;margin:12px 0}
+.agenda-explain{margin:10px 0;border:1px solid var(--line,#d8e2e8);border-radius:10px;padding:8px 12px}.agenda-explain summary{cursor:pointer;font-weight:600}.explain-text{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.8;margin:8px 0}
 .agenda-list{display:grid;gap:7px;max-height:330px;overflow:auto}
 .agenda-item{display:flex;justify-content:space-between;gap:10px;border:1px solid #e2ecee;border-radius:10px;padding:9px 12px;font-size:12px;color:#355367;background:#f9fcfc}
 .agenda-item span{color:#64808d}
@@ -1350,7 +1351,7 @@ const RosterInflate=(()=>{
 </section>
 <section class="panel" id="page-review">
 <div class="page-head"><h2>資料檢查</h2></div>
-<div class="card"><div class="review-counters"><div class="item"><small>大門</small><strong id="reviewDoor">—</strong></div><div class="item"><small>安官</small><strong id="reviewOfficer">—</strong></div><div class="item"><small>勤務紀錄</small><strong id="reviewEvents">—</strong></div></div><p class="review-info" id="reviewInfo"></p><div aria-live="polite" class="message" id="reviewValidation"></div><div class="message warn hidden" id="yearReviewBox"><label><input id="yearReviewed" type="checkbox"/> 我已核對上述跨年日期確實屬於歷史紀錄／年份正確，同意在本月排班時使用。</label><p class="help">核對會依月份及可疑日期內容儲存；修改其他姓名不會失效，變動可疑紀錄後須重新確認。</p></div><div class="actions"><button id="checkData" type="button">再檢查一次</button><button class="primary" disabled="" id="run" type="button">▶ 開始排班</button><button class="danger hidden" id="reviewClearPins" type="button">解除本月人工固定班次</button><button data-next="setup" type="button">修改人員</button><button data-next="records" type="button">修改休假／勤務</button></div><div aria-live="polite" class="message hidden" id="status"></div></div>
+<div class="card"><div class="review-counters"><div class="item"><small>大門</small><strong id="reviewDoor">—</strong></div><div class="item"><small>安官</small><strong id="reviewOfficer">—</strong></div><div class="item"><small>勤務紀錄</small><strong id="reviewEvents">—</strong></div></div><p class="review-info" id="reviewInfo"></p><div class="message hidden" id="reviewManpower" role="status"></div><div aria-live="polite" class="message" id="reviewValidation"></div><div class="message warn hidden" id="yearReviewBox"><label><input id="yearReviewed" type="checkbox"/> 我已核對上述跨年日期確實屬於歷史紀錄／年份正確，同意在本月排班時使用。</label><p class="help">核對會依月份及可疑日期內容儲存；修改其他姓名不會失效，變動可疑紀錄後須重新確認。</p></div><div class="actions"><button id="checkData" type="button">再檢查一次</button><button class="primary" disabled="" id="run" type="button">▶ 開始排班</button><button class="danger hidden" id="reviewClearPins" type="button">解除本月人工固定班次</button><button data-next="setup" type="button">修改人員</button><button data-next="records" type="button">修改休假／勤務</button></div><div aria-live="polite" class="message hidden" id="status"></div></div>
 </section>
 <section class="panel" id="page-results">
 <div class="page-head"><h2>本月班表</h2></div>
@@ -1369,6 +1370,7 @@ const RosterInflate=(()=>{
 <div class="hidden" id="assignPanel"><h3>指定本班人員</h3><p class="help" id="assignTitle"></p><div class="assign-forced" hidden id="assignForced"><p id="assignForcedInfo"></p><button class="danger" id="assignForcedCancel" type="button">取消強制補人</button></div><div class="field"><label for="assignPicker">通過現有檢查的候選人</label><select id="assignPicker"></select></div><div class="field"><label for="assignAll">全部人員（調班用）</label><select id="assignAll"></select></div><div class="assign-swaps" hidden id="assignSwaps"></div><p class="help" id="assignInfo"></p><div class="field"><label for="assignOperator">本次操作者（必填，本機紀錄）</label><input id="assignOperator" type="text" maxlength="40" placeholder="例如：排哨人"></div><div class="field"><label for="assignReason">指定原因（留存在本機變更紀錄，可選）</label><input id="assignReason" type="text" maxlength="140" placeholder="例如：勤務協調"></div><div class="actions"><button class="primary" id="assignSave" type="button">確定指定並固定此班</button><button class="ghost hidden" id="assignUnlock" type="button">解除固定</button><button class="danger" id="assignClear" type="button">清空此班</button><button id="assignCancel" type="button">取消</button></div></div>
 </div>
 <section id="personAgenda" hidden><div class="agenda-fields"><div class="field"><label for="agendaSearch">搜尋姓名或編號</label><input type="search" id="agendaSearch" placeholder="姓名或人員編號"></div><div class="field"><label for="agendaPerson">選擇人員（依級職排序）</label><select id="agendaPerson"></select></div></div><div class="agenda-summary" id="agendaSummary">選好人員後會顯示班次與負擔。</div><div class="agenda-list" id="agendaList"></div>
+<details class="agenda-explain" hidden id="agendaExplain"><summary>為什麼是這個班數</summary><pre class="explain-text" id="agendaExplainText"></pre><button class="mini ghost" id="agendaExplainCopy" type="button">複製說明</button><span class="help" id="agendaExplainStatus" role="status"></span></details>
 <div class="agenda-actions" hidden id="agendaActions">
 <label class="share-consent lookup-consent"><input id="agendaConsent" type="checkbox"/><span>我了解內容包含姓名與勤務時間，會確認分享對象與管道符合單位規定。</span></label>
 <div class="actions"><button class="mini primary" id="agendaCopy" type="button">📋 複製此人班表</button><button class="mini ghost" hidden id="agendaSend" type="button">📤 分享</button><button class="mini ghost" id="agendaLink" type="button">📅 複製行事曆連結</button><button class="mini ghost" id="agendaRecords" type="button">🔎 查看／修改此人的休假與勤務紀錄</button></div>
@@ -1595,6 +1597,9 @@ function solveZero(highs,src,precision=false,bandPlan=null){
     dayItems.forEach((names,d)=>{if(names.length)byDay.set(tasks[12*d].day,names.map(n=>[__fatigue.byNum[tasks[Number(n.split('_')[1])].num],n]));});
     fatigueRows(people[p],byDay,day=>joint?y(p,day-tasks[0].day):true,row=>rules.push(row));
    }
+   // 任 7 天上限、同一時段每月上限：分日階段每天最多一班，用出勤日變數；其他階段用班變數
+   if(daily)aggregateRows('door',people[p],work.map(v=>{const d=Number(v.split('_')[1]);return [tasks[12*d].day,v,v];}),row=>rules.push(row),'wk'+p);
+   else aggregateRows('door',people[p],dayItems.flatMap(names=>names.map(n=>{const j=Number(n.split('_')[1]);return [tasks[j].day,tasks[j].num,n];})),row=>rules.push(row),'wk'+p);
    if(minimum)doorLoadWindows(dayItems,people[p].edgeShifts||[0,0],row=>rules.push(row));
    if(!minimum&&(daily||joint)&&work.length){
     if(precision)rules.push(sum(work)+' = '+people[p].goal);
@@ -1902,7 +1907,7 @@ function offlineAssignments(result,src,people){
 </script>
 <script id="doorObjectives">
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
-var __shiftRules={door:{maxConsecutiveDays:2,restHours:6,dailyMaxHours:6,dailyMaxShifts:3,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:2,restHours:6},shared:{sameSlotWindowDays:2,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
+var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:3,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
 // 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
 var __fatigue=null;
@@ -1973,7 +1978,42 @@ function useDraftLimits(highs,draft){
 }
 function workLimitError(){const e=Error('一鍵排班運算量已達上限');e.workLimit=true;return e;}
 function stayRepeat(gap){const w=__shiftRules.shared.sundayStayGapWeeks;return gap>0&&gap%7===0&&gap<=7*w;}
-function doorDayCap(){const D=__shiftRules.door;return Math.min(D.dailyMaxShifts,Math.floor(D.dailyMaxHours/2));}
+function doorDayCap(){const D=__shiftRules.door;return Math.min(D.twoDayMaxShifts,Math.floor(22/(2+D.restHours))+1);}
+// 任 7 天上限與同一時段每月上限。person.weekHist＝[[絕對日,班數],…]（前後月份）
+function aggregateOn(pool){return !!(__fatigue||__shiftRules[pool].weekMaxShifts||__shiftRules.shared.sameSlotMonthMax);}
+// 啟發式用：此人站 assigned（任務序）時是否符合疲勞值、任 7 天、同時段每月上限
+function aggregateOk(pool,person,tasks,assigned){
+ if(__fatigue&&!fatigueOk(person,tasks,assigned))return false;
+ const WK=__shiftRules[pool].weekMaxShifts||0,SM=__shiftRules.shared.sameSlotMonthMax||0;
+ if(SM){const c={};for(const j of assigned){const n=tasks[j].num;c[n]=(c[n]||0)+1;if(c[n]>SM)return false;}}
+ if(WK){
+  const cnt=new Map(person.weekHist||[]);for(const j of assigned){const d=tasks[j].day;cnt.set(d,(cnt.get(d)||0)+1);}
+  for(const j of assigned){const d=tasks[j].day;for(let s0=d-6;s0<=d;s0++){let n=0;for(let k=s0;k<s0+7;k++)n+=cnt.get(k)||0;if(n>WK)return false;}}
+ }
+ return true;
+}
+// 模型用：entries＝[[絕對日,班序,變數],…]（此人在模型裡的所有班變數）
+// prefix：給「某天站幾班」的輔助變數命名（同一模型內每人不同）；一天只有一個變數時直接用它
+function aggregateRows(pool,person,entries,add,prefix){
+ const WK=__shiftRules[pool].weekMaxShifts||0,SM=__shiftRules.shared.sameSlotMonthMax||0;
+ if(SM){const by=new Map();for(const [,n,v] of entries){if(!by.has(n))by.set(n,[]);by.get(n).push(v);}
+  for(const vs of by.values())if(vs.length>SM)add(vs.join(' + ')+' <= '+SM);}
+ if(WK&&entries.length){
+  const hist=new Map(person.weekHist||[]),byDay=new Map();
+  for(const [d,,v] of entries){if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(v);}
+  const dayTerm=new Map(),size=new Map();
+  for(const [d,vs] of byDay){
+   if(vs.length===1){dayTerm.set(d,vs[0]);size.set(d,1);continue;}
+   const w=prefix+'_'+d;add(w+' - '+vs.join(' - ')+' = 0');dayTerm.set(d,w);size.set(d,vs.length);
+  }
+  const ds=[...byDay.keys()],lo=Math.min(...ds)-6,hi=Math.max(...ds);
+  for(let s0=lo;s0<=hi;s0++){
+   const vs=[];let most=0,h=0;
+   for(let k=s0;k<s0+7;k++){h+=hist.get(k)||0;if(dayTerm.has(k)){vs.push(dayTerm.get(k));most+=size.get(k);}}
+   const cap=WK-h;if(most>cap)add(vs.join(' + ')+' <= '+Math.max(0,cap));
+  }
+ }
+}
 // 夜哨連續晚數：夜哨（22–06）歸到它開始的那一晚（22–24 算當天，00–06 算前一天）。person.nightHist＝前後月份已站夜哨的晚（絕對日數）。
 function nightOf(t){return t.start>=22?t.day:t.day-1;}
 function nightLimit(){return (__shiftRules.shared&&__shiftRules.shared.maxConsecutiveNights)||0;}
@@ -2040,27 +2080,28 @@ function doorObjectives(src, assignments) {
  return [tasks.length-filled,extra,l1,pairs,harsh/(10*(filled||1)**2),holiday/((filled||1)**2)];
 }
 function officerObjectives(src,assignments){
- const staff=src.people.map(()=>({count:0,night:0,noon:0,hours:0,hol:0,pts:0,slots:new Map()}));
+ const staff=src.people.map(()=>({count:0,night:0,noon:0,hours:0,hol:0,pts:0,slots:new Map(),days:new Set()}));
  let filled=0,nights=0,noons=0,hours=0,hols=0,ptsTotal=0;
  assignments.forEach((p,j)=>{
   if(p==null||p<0)return;
   const t=src.tasks[j],w=staff[p];
-  filled++;w.count++;w.hours+=t.dur;hours+=t.dur;
+  filled++;w.count++;w.hours+=t.dur;hours+=t.dur;w.days.add(t.day);
   if(src.points){w.pts+=src.points[j];ptsTotal+=src.points[j];}
   if(t.holiday){hols++;w.hol++;}
   if(t.night){nights++;w.night++;}
   if(t.noon){noons++;w.noon++;}
   if(t.night||t.noon)w.slots.set(t.num,(w.slots.get(t.num)||0)+1);
  });
- let l1=0,cost=0,holiday=0;
+ let l1=0,cost=0,holiday=0,pairs=0;
  staff.forEach((w,p)=>{
   l1+=Math.abs(w.count-src.people[p].goal);
+  for(const d of w.days)if(w.days.has(d-1))pairs++;
   holiday+=(filled*w.hol-hols*w.count)**2;
   if(src.points)cost+=50*(filled*w.pts-ptsTotal*w.count+filled*(src.people[p].burdenOffset||0))**2+200*(src.holidayWeight||0)*(filled*w.hol-hols*w.count)**2;
   else cost+=50*(filled*w.night-nights*w.count)**2+35*(filled*w.noon-noons*w.count)**2+(filled*w.hours-hours*w.count)**2;
   for(const n of w.slots.values())cost+=30*filled**2*(n-1)**2;
  });
- return [src.tasks.length-filled,l1,cost/(50*(filled||1)**2),holiday/((filled||1)**2)];
+ return [src.tasks.length-filled,l1,pairs,cost/(50*(filled||1)**2),holiday/((filled||1)**2)];
 }
 
 // 假日班公平的下界：每人總班數固定時，忽略日曆只看「每人最多可拿幾個假日班」，
@@ -2123,7 +2164,7 @@ function improveDoorTimes(src,initial){
   if(!allowed[p].has(to))return false;
   for(const k of own[p])if(k!==from&&incompatibleDoorSlots(src.tasks[k],src.tasks[to]))return false;
   if(!nightMoveOk(nightCounts(src.people[p],src.tasks,own[p]),src.tasks[from],src.tasks[to]))return false;
-  return fatigueOk(src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
+  return aggregateOk('door',src.people[p],src.tasks,[...own[p]].filter(k=>k!==from).concat(to));
  }
  let previous=doorObjectives(src,a)[4],changed=true;
  while(changed){
@@ -2208,6 +2249,7 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
    for(const {t,v} of slots){if(!byDay.has(t.day))byDay.set(t.day,[]);byDay.get(t.day).push([__fatigue.byNum[t.num],v]);local.set(t.day,t.day-tasks[0].day);}
    fatigueRows(person,byDay,d=>dayFlags.get(local.get(d))||null,row=>rows.push(row));
   }
+  aggregateRows('door',person,slots.map(({t,v})=>[t.day,t.num,v]),row=>rows.push(row),'wk'+p);
   if(stage<2)continue;
   const c=count('c'+p,names),goal=person.goal;
   if(fixedGoals)bounds.push(c+' = '+goal);
@@ -2410,7 +2452,7 @@ function searchDoorTimes(src,initial,floor,onBest){
    const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
    if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
    if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
-   if(__fatigue&&(!fatigueOk(people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!fatigueOk(people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
+   if(aggregateOn('door')&&(!aggregateOk('door',people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!aggregateOk('door',people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
    shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
    const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
    const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
@@ -2524,10 +2566,10 @@ function officerFrame(src){
  }
  return {src,tasks,people,first,days,pins,allowed,capacity,goalTotal,lowerL1};
 }
-function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categoryOnly=false,cuts,lock,fixHoles=null}){
+function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categoryOnly=false,cuts,lock,fixHoles=null,pairsMode=false,pairsCap=null}){
  const {tasks,people,first,days,pins,allowed,capacity}=f;
  const lp=officerLP(),{rows,binary,bounds,cost,sum,expr,total}=lp;
- const slotVars=tasks.map(()=>[]),holes=[],errors=[],categoryTotals=[[],[],[]],fairTerms=[],lockTerms=[];
+ const slotVars=tasks.map(()=>[]),holes=[],errors=[],categoryTotals=[[],[],[]],fairTerms=[],lockTerms=[],pairVars=[];
  const band=t=>t.night?0:t.noon?1:t.dur===4?3:2;
  const offDay=(list,gap)=>{
   const ds=[...list.keys()].sort((a,b)=>a-b);
@@ -2580,6 +2622,9 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
    if(pins.get(j)===p)rows.push(x+' = 1');
   }
   offDay(byDay,__shiftRules.officer.minGapDays);
+  // 連站兩天（人次）：前一天與這一天都站時 zp＝1（最小化或設上限時自然取到正確值）
+  if(!categoryOnly&&(pairsMode||pairsCap!=null))for(const [d,xs] of byDay){const prev=byDay.get(d-1);if(!prev)continue;
+   const z='zp'+p+'_'+d;binary.push(z);pairVars.push(z);rows.push(sum([...xs,...prev])+' - '+z+' <= 1');}
   // 最多連站天數（含前後月份已排的日子）與跨日休息時數
   if(__shiftRules.officer.minGapDays<=1&&__shiftRules.officer.maxConsecutiveDays){
    const KO=__shiftRules.officer.maxConsecutiveDays,hist=edgeHistory(people[p],days);
@@ -2594,6 +2639,8 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
   }
   for(const m of byNumber.values())offDay(m,__shiftRules.shared.sameSlotWindowDays+1);
   if(!categoryOnly)nightWindows(nightEntries,people[p].nightHist,row=>rows.push(row),g=>binary.push(g),'nf'+p);
+  // 任 7 天上限、同一時段每月上限（類別模型只有日別變數，只加 7 天上限）
+  aggregateRows('officer',people[p],categoryOnly?[...byDay].flatMap(([d,xs])=>xs.map(x=>[d+first,x,x])):[...dayTasks].flatMap(([d,list])=>list.map(([t,x])=>[d+first,t.num,x])),row=>rows.push(row),'wk'+p);
   if(!categoryOnly&&__fatigue){
    const byDay=new Map();
    for(const [d,list] of dayTasks)byDay.set(d+first,list.map(([t,x])=>[__fatigue.byNum[t.num],x]));
@@ -2700,9 +2747,11 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
  if(stage===0)cost.push(...holes);
  if(stage>0&&!allFilled)rows.push(sum(holes)+' = '+(tasks.length-filled));
  if(!groups&&stage===1){
-  if(targetL1!=null)rows.push(sum(errors)+' <= '+targetL1);
+  if(pairsMode){rows.push(sum(errors)+' <= '+l1);cost.push(...pairVars);}
+  else if(targetL1!=null)rows.push(sum(errors)+' <= '+targetL1);
   else cost.push(...errors);
  }
+ if(!groups&&stage>=2&&pairsCap!=null)rows.push(sum(pairVars)+' <= '+pairsCap);
  if(!groups&&stage>=2){
   rows.push(sum(errors)+' <= '+l1);
   if(stage===3)rows.push(sum(lockTerms)+' <= '+(50*lock+0.5/(filled*filled)));
@@ -2777,9 +2826,9 @@ function officerTimes(f,initial,accept){
    a[j]=q;a[k]=p;
    if(tasks[j].day!==tasks[k].day&&(!officerRunsOk(f,a,p)||!officerRunsOk(f,a,q))){a[j]=p;a[k]=q;continue;}
    if(!officerNightsOk(f,a,p)||!officerNightsOk(f,a,q)){a[j]=p;a[k]=q;continue;}
-   if(__fatigue&&(!fatigueOk(f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!fatigueOk(f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
+   if(aggregateOn('officer')&&(!aggregateOk('officer',f.people[p],tasks,a.flatMap((x,i)=>x===p?[i]:[]))||!aggregateOk('officer',f.people[q],tasks,a.flatMap((x,i)=>x===q?[i]:[])))){a[j]=p;a[k]=q;continue;}
    const s=scores(a);
-   if(s[2]<best[2]){best=s;changed=true;}else{a[j]=p;a[k]=q;}
+   if(compareDoorObjectives(s,best)<0){best=s;changed=true;}else{a[j]=p;a[k]=q;}
   }
   if(changed)accept(a.slice());
  }
@@ -2789,7 +2838,7 @@ function solveOfficerPrecision(highs,src,send){
  if(!tasks.length||tasks.length%7||tasks.some((t,j)=>t.num!==j%7+1||t.day!==f.first+Math.floor(j/7)||
     t.dur!==[2,2,2,2,6,6,4][j%7]||!!t.night!==(j%7<4)||!!t.noon!==(j%7===5)))throw Error('安官時段格式不符');
  let best=src.baseline.map(p=>p??-1),score=officerObjectives(src,best),proven=0,ptsTimed=false,ptsRestricted=false;
- const emit=phase=>send({phase,proven:ptsTimed?Math.min(proven,2):proven,scores:score,assignments:best});
+ const emit=phase=>send({phase,proven:ptsTimed?Math.min(proven,3):proven,scores:score,assignments:best});
  let ptsBound=null;
  const fin=r=>ptsTimed?{...r,status:'OPTIMAL',holidayUnproven:true,pointsUnproven:true,pointsTimedOut:!ptsRestricted,pointsRestricted:ptsRestricted,pointsBound:ptsBound}:r;
  function consider(a){
@@ -2840,7 +2889,16 @@ function solveOfficerPrecision(highs,src,send){
   consider(def.read(r));if(Math.abs(r.ObjectiveValue-score[1])>1e-6)throw Error('安官班數偏差複核失敗');
  }
  proven=2;emit('已證明最低缺班數與班數偏差');
- if(src.points&&score[2]!==0){
+ // 第 3 項：安官連站兩天（人次）最少；之後各項都鎖在這個值
+ if(score[2]>0){
+  emit('正在證明安官連站兩天的最小值');
+  draftStage(120);
+  const def=officerAssignmentModel(f,{stage:1,filled,l1:score[1],pairsMode:true}),r=solveDoorModel(highs,def,best,opt,consider);
+  if(r.Status!=='Optimal')throw Error('安官連站證明未完成');
+  consider(def.read(r));if(Math.abs(r.ObjectiveValue-score[2])>1e-6)throw Error('安官連站複核失敗');
+ }
+ proven=3;emit('已證明安官連站兩天最少');
+ if(src.points&&score[3]!==0){
   // 有缺班：缺的班維持空缺（數量已證明最少），其餘班次照樣平衡點數，但不宣稱最優
   const holeSet=filled!==tasks.length?new Set(best.flatMap((p,j)=>p<0?[j]:[])):null;
   if(holeSet){ptsRestricted=true;emit('安官有缺班：缺的班維持空缺，其餘班次照樣平衡勤務負擔點數');}
@@ -2861,7 +2919,7 @@ function solveOfficerPrecision(highs,src,send){
   addPts(best);
   // 上次精算留下的下限：同一份資料仍然有效。目前班表的點數一旦等於這個下限，就證明已是最優
   if(!holeSet&&Number.isFinite(src.pointsLB))ptsBound=src.pointsLB;
-  const atBound=()=>ptsBound!==null&&score[2]<=ptsBound+1e-9*Math.max(1,score[2]);
+  const atBound=()=>ptsBound!==null&&score[3]<=ptsBound+1e-9*Math.max(1,score[3]);
   // 大型鄰域搜尋（LNS）：每輪只讓幾位安官（點數偏高與偏低各半）彼此重新分配手上的班，其他人完全不動，
   // 用整數規劃求這一小組的最佳分配。小問題幾秒內解完，能穩定改善點數；但只是改善，不構成整體最優證明。
   // 用時間預算的前 45%；剩下的時間照舊做整體證明（從改善後的班表出發，較容易完成）。
@@ -2872,21 +2930,21 @@ function solveOfficerPrecision(highs,src,send){
    const dev=a=>{const d=people.map(w=>filled*(w.burdenOffset||0));a.forEach((p,j)=>{if(p>=0&&live(j))d[p]+=filled*src.points[j]-PT;});return d;};
    const take=(list,k)=>{const c=list.slice(),out=[];while(out.length<k&&c.length)out.push(c.splice(Math.floor(rnd()*c.length),1)[0]);return out;};
    const size=Math.min(people.length,6),third=Math.max(3,Math.ceil(people.length/3));
-   while(rounds<300&&stall<15&&score[2]>1e-9&&!atBound()&&Date.now()<lnsEnd-500){
+   while(rounds<300&&stall<15&&score[3]>1e-9&&!atBound()&&Date.now()<lnsEnd-500){
     rounds++;
     const d=dev(best),order=people.map((_,p)=>p).sort((x,y)=>d[y]-d[x]||x-y);
     const group=new Set([...take(order.slice(0,third),size>>1),...take(order.slice(-third),size-(size>>1))]);
-    const before=score[2];
+    const before=score[3];
     for(let again=0;again<3;again++){
      const left=(lnsEnd-Date.now())/1000;if(left<0.5)break;
-     const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts,fixHoles:holeSet,choices:(j,p)=>best[j]===p||(group.has(p)&&group.has(best[j]))});
+     const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],pairsCap:score[2],cuts,fixHoles:holeSet,choices:(j,p)=>best[j]===p||(group.has(p)&&group.has(best[j]))});
      let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:Math.min(8,left)},consider);}catch(_){break;}
      if(r.Status!=='Optimal')break;
      const a=def.read(r);consider(a);
      // 近似目標（切平面）在這一小組已最佳；若真實點數沒改善，補上切平面再解一次
-     if(score[2]<before-1e-9||!addPts(a))break;
+     if(score[3]<before-1e-9||!addPts(a))break;
     }
-    if(score[2]<before-1e-9){stall=0;emit('安官勤務負擔點數：小組重新分配改善到 '+score[2].toFixed(2)+'（第 '+rounds+' 輪）');}else stall++;
+    if(score[3]<before-1e-9){stall=0;emit('安官勤務負擔點數：小組重新分配改善到 '+score[3].toFixed(2)+'（第 '+rounds+' 輪）');}else stall++;
    }
   }
   for(let iter=0;;iter++){
@@ -2894,7 +2952,7 @@ function solveOfficerPrecision(highs,src,send){
    if(atBound()){emit('安官勤務負擔點數已達上次精算算出的下限');break;}
    emit('正在證明安官勤務負擔點數最優');
    const left=(ptsEnd-Date.now())/1000;if(left<=0.5){ptsTimed=true;break;}
-   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts,fixHoles:holeSet});
+   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],pairsCap:score[2],cuts,fixHoles:holeSet});
    let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:left},consider);}
    catch(e){
     if(Date.now()>=ptsEnd-1000){
@@ -2905,61 +2963,15 @@ function solveOfficerPrecision(highs,src,send){
     throw e;}
    if(r.Status!=='Optimal'){if(Date.now()>=ptsEnd-1000){ptsTimed=true;break;}throw Error('安官勤務負擔點數證明未完成');}
    const a=def.read(r);consider(a);
-   emit('安官勤務負擔點數：下限 '+(r.ObjectiveValue/50).toFixed(2)+'，目前 '+score[2].toFixed(2)+'（第 '+(iter+1)+' 輪）');
-   if(r.ObjectiveValue>=score[2]*50-1e-6*Math.max(1,score[2]*50))break;
+   emit('安官勤務負擔點數：下限 '+(r.ObjectiveValue/50).toFixed(2)+'，目前 '+score[3].toFixed(2)+'（第 '+(iter+1)+' 輪）');
+   if(r.ObjectiveValue>=score[3]*50-1e-6*Math.max(1,score[3]*50))break;
    if(!addPts(a))throw Error('安官勤務負擔點數評分與下限不一致');
   }
  }
  if(src.points&&ptsRestricted)ptsTimed=true;
- if(!src.points&&score[2]!==0)officerTimes(f,best,consider);
- let floor=0;
- if(!src.points&&score[2]!==0&&filled===tasks.length){
-  emit('計算夜哨、午哨與勤務時數的共同下限');
-  const patterns=officerPatterns(f,score[1],score[2]),master=patterns&&officerMaster(highs,patterns);
-  if(master){
-   floor=master.floor;
-   for(const groups of [master.chosen,master.near]){
-    if(Math.abs(score[2]-floor)<1e-9)break;
-    emit('將安官配額排入實際時段，艱苦哨下限 '+floor.toFixed(2));
-    const daily=officerAssignmentModel(f,{stage:2,filled,groups,categoryOnly:true});
-    const d=highs.solve(daily.lp,{...opt,time_limit:10});
-    if(d.Status==='Optimal'){
-     const choices=(j,p)=>{const t=tasks[j],band=t.night?0:t.noon?1:t.dur===4?3:2;return d.Columns['w'+p+'_'+(t.day-f.first)+'_'+band]?.Primal>.5;};
-     const slots=officerAssignmentModel(f,{stage:2,filled,groups,choices});
-     const r=highs.solve(slots.lp,{...opt,time_limit:8});
-     if(r.Status==='Optimal')consider(slots.read(r));
-    }
-   }
-  }
- }
- if(score[2]<floor-1e-8)throw Error('安官艱苦哨低於求解下限，證明需重新核對');
- if(!src.points&&score[2]>floor+1e-9){
-  const cuts=new Map();
-  function addCuts(a){
-   const per=people.map(()=>[0,0,0,0]),tot=[0,0,0];
-   a.forEach((p,j)=>{if(p<0)return;const t=tasks[j],b=[+t.night,+t.noon,t.dur];per[p][3]++;b.forEach((n,k)=>{per[p][k]+=n;tot[k]+=n;});});
-   let added=false;
-   per.forEach((v,p)=>tot.forEach((g,k)=>{
-    const key='k'+p+'_'+k,e=filled*v[k]-g*v[3];if(!cuts.has(key))cuts.set(key,new Set([0]));
-    if(!cuts.get(key).has(e)){cuts.get(key).add(e);added=true;}
-   }));return added;
-  }
-  addCuts(best);
-  for(;;){
-   emit('正在證明安官艱苦哨最優'+(floor?'，已知下限 '+floor.toFixed(2):''));
-   const def=officerAssignmentModel(f,{stage:2,filled,l1:score[1],cuts});
-   draftStage(15);
-   const r=solveDoorModel(highs,def,best,opt,consider);
-   if(r.Status!=='Optimal')throw Error('安官艱苦哨證明未完成');
-   const a=def.read(r);consider(a);
-   const scale=50*filled*filled;
-   if(Math.round(r.ObjectiveValue*filled*filled)>=Math.round(score[2]*scale))break;
-   if(!addCuts(a))throw Error('安官艱苦哨評分與下限不一致');
-  }
- }
- proven=3;if(score[3]===0&&!ptsTimed)proven=4;
- emit(ptsRestricted?'有缺班：其餘班次的勤務負擔點數已平衡（不另證明）':ptsTimed?'勤務負擔點數已達時限，接著在點數不變差的前提下改善假日班':'三項安官目標均已證明最優');
- if(proven===3){
+ proven=4;if(score[4]===0&&!ptsTimed)proven=5;
+ emit(ptsRestricted?'有缺班：其餘班次的勤務負擔點數已平衡（不另證明）':ptsTimed?'勤務負擔點數已達時限，接著在點數不變差的前提下改善假日班':'四項安官目標均已證明最優');
+ if(proven===4){
   if(filled!==tasks.length){emit('安官有缺班，假日班公平不另證明');return fin({status:'OPTIMAL',holidayUnproven:true});}
   const cuts=new Map();
   const addCuts=a=>{
@@ -2971,8 +2983,8 @@ function solveOfficerPrecision(highs,src,send){
     if(!cuts.get(key).has(e)){cuts.get(key).add(e);added=true;}
    }));return added;
   };
-  const atBound=()=>{if(score[1]!==0)return false;const counts=people.map((_,p)=>best.filter(q=>q===p).length),lb=holidayLowerBound(src,counts,true);return lb!==null&&score[3]<=lb+1e-9;};
-  if(atBound()){proven=4;emit(ptsTimed?'假日班已達理論下限':'四項安官目標均已證明最優（假日班已達理論下限）');return fin({status:'OPTIMAL'});}
+  const atBound=()=>{if(score[1]!==0)return false;const counts=people.map((_,p)=>best.filter(q=>q===p).length),lb=holidayLowerBound(src,counts,true);return lb!==null&&score[4]<=lb+1e-9;};
+  if(atBound()){proven=5;emit(ptsTimed?'假日班已達理論下限':'五項安官目標均已證明最優（假日班已達理論下限）');return fin({status:'OPTIMAL'});}
   if(!(src.holidaySeconds>0))return fin({status:'OPTIMAL',holidayUnproven:true});
   const holidayEnd=Date.now()+src.holidaySeconds*1000,timedOut={status:'OPTIMAL',holidayUnproven:true,holidayTimedOut:true};
   addCuts(best);let done=false;
@@ -2980,26 +2992,26 @@ function solveOfficerPrecision(highs,src,send){
    const left=(holidayEnd-Date.now())/1000;if(left<=0.5)return fin(timedOut);
    if(atBound()){done=true;break;}
    emit('正在證明安官假日班公平的最小值（第 '+(iter+1)+' 輪）');
-   const def=officerAssignmentModel(f,{stage:3,filled,l1:score[1],cuts,lock:score[2]});
+   const def=officerAssignmentModel(f,{stage:3,filled,l1:score[1],pairsCap:score[2],cuts,lock:score[3]});
    let r;try{r=solveDoorModel(highs,def,best,{...opt,time_limit:left},consider);}
    catch(e){if(Date.now()>=holidayEnd-1000)return fin(timedOut);throw e;}
    if(r.Status!=='Optimal')throw Error('安官假日班公平證明未完成');
    const a=def.read(r),q=officerObjectives(src,a);
-   if(q[0]!==score[0]||q[1]!==score[1])throw Error('安官假日班：高優先目標複核失敗');
-   const added=addCuts(a),tol=1e-9*Math.max(1,Math.abs(score[2]));
-   if(q[2]>score[2]+tol){if(!added)throw Error('安官假日班：艱苦哨鎖定複核失敗');continue;}
+   if(q[0]!==score[0]||q[1]!==score[1]||q[2]!==score[2])throw Error('安官假日班：高優先目標複核失敗');
+   const added=addCuts(a),tol=1e-9*Math.max(1,Math.abs(score[3]));
+   if(q[3]>score[3]+tol){if(!added)throw Error('安官假日班：艱苦哨鎖定複核失敗');continue;}
    consider(a);
    // 點數模式為精確寫法：求解器的目標值等於真實假日分數就是最優，不必再補切線重解
-   if(!added||(src.points&&Math.abs(r.ObjectiveValue-q[3])<=1e-6*Math.max(1,q[3]))){
-    if(Math.abs(r.ObjectiveValue-q[3])>1e-6)throw Error('安官假日班分數複核失敗');
-    if(q[3]>score[3]+1e-12)throw Error('安官假日班：最優解與已知班表不一致');
+   if(!added||(src.points&&Math.abs(r.ObjectiveValue-q[4])<=1e-6*Math.max(1,q[4]))){
+    if(Math.abs(r.ObjectiveValue-q[4])>1e-6)throw Error('安官假日班分數複核失敗');
+    if(q[4]>score[4]+1e-12)throw Error('安官假日班：最優解與已知班表不一致');
     done=true;
    }
   }
   if(!done)throw Error('安官假日班公平未能在迭代上限內完成證明');
-  proven=4;
+  proven=5;
  }
- emit(ptsTimed?'假日班公平已改善（勤務負擔點數未完成證明）':'四項安官目標均已證明最優');return fin({status:'OPTIMAL'});
+ emit(ptsTimed?'假日班公平已改善（勤務負擔點數未完成證明）':'五項安官目標均已證明最優');return fin({status:'OPTIMAL'});
 }
 
 // 大門「同日額外班次」與「個人目標偏差」的理論下限。
@@ -3278,21 +3290,22 @@ function precisionSolve(highs,src,send){
 'use strict';
 // 單一規則表：個人勤務事件（休假、受訓、車勤…）對班次的禁排範圍，只在這裡定義一次。
 // r=[錨點,偏移,錨點,偏移]：S=事件起日、E=事件迄日，涵蓋 [錨點1+偏移1, 錨點2+偏移2] 的日期。
-// slots：night=22–06 夜哨、noon=12 時開始之午間班、early=次日清晨（大門 08 時前、安官 06 時前）。
+// slots：night=22–06 夜哨、eve=當晚 22–24、noon=12 時開始之午間班、early=次日清晨（大門 08 時前、安官 06 時前）。
 // hours=[起,迄]：班的時段與這段時間有重疊就禁排（例如 [8,22]：大門 08–10 至 20–22、安官 06–12、12–18、18–22）。
 // only：限排（白名單），只能排事件 days（0=週日…6=週六）且完全落在 hours=[起,迄] 之內的班，其餘一律禁排；星期與時段存在每筆事件上。
-// pool：只適用該勤務。weekend：只限週六、週日。why：排班與巡檢顯示的原因。
+// pool：只適用該勤務。weekend：只限週六、週日；holiday：國定假日與連假也算。why：排班與巡檢顯示的原因。
 // 排班判定（staticReason）與獨立巡檢（schedule-audit）各自以不同寫法讀取這張表，彼此交叉核對。
 const GUARD_EVENT_RULES=Object.freeze({
- '休假':[{r:['S',0,'E',1],why:'休假／收假'},{r:['S',-1,'S',-1],slots:'night',why:'假前夜哨'}],
+ '休假':[{r:['S',0,'E',1],why:'休假／收假'},{r:['S',-1,'S',-1],slots:'eve',why:'假前夜哨'}],
  '受訓':[{r:['S',-1,'E',0],why:'受訓'}],
- '值星':[{r:['S',-1,'E',1],pool:'officer',why:'值星'}],
+ '值星':[{r:['S',-1,'E',1],pool:'officer',why:'值星'},{r:['E',1,'E',14],why:'值星後休班兩週'}],
  '督伙':[{r:['S',-1,'E',1],pool:'officer',why:'督伙／安官休息'}],
  '夜查':[{r:['S',-1,'E',1],why:'夜查'}],
  '車勤':[{r:['S',0,'E',0],why:'車勤'},
          {r:['E',1,'E',1],slots:'early',why:'車勤次日（大門08時起、安官06時起可排）'},
-         {r:['S',-1,'S',-1],slots:'night',why:'出車前夜哨'}],
- '義務役':[{r:['S',0,'E',0],weekend:true,hours:[8,22],why:'義務役週末禁排留守哨（08–22）'}],
+         {r:['S',-1,'S',-1],slots:'eve',why:'出車前夜哨'}],
+ '業參日':[{r:['S',0,'E',0],why:'業參日'}],
+ '義務役':[{r:['S',0,'E',0],weekend:true,holiday:true,hours:[8,22],why:'義務役週末、假日禁排留守哨（08–22）'}],
  '營站人員':[{r:['S',0,'E',0],hours:[8,18],why:'營站人員禁排 08–18'}],
  '限排':[{r:['S',0,'E',0],only:true,why:'限排指定星期與時段'}],
  'all':[{r:['S',0,'E',0],why:'全面免哨'}],
@@ -3303,20 +3316,21 @@ const GUARD_EVENT_RULES=Object.freeze({
 const GUARD_SHIFT_RULES=({
  door:({
   maxConsecutiveDays:2, // 大門最多連站幾天（2＝不可連續三天）
-  restHours:6,          // 兩班之間至少休息幾小時（同日與跨日都算）
-  dailyMaxHours:6,      // 同一天最多幾小時
-  dailyMaxShifts:3,     // 同一天最多幾班
+  restHours:10,         // 兩班之間至少休息幾小時（同日與跨日都算；同一天最多幾班由此推得）
+  weekMaxShifts:4,      // 任何連續 7 天內最多幾班（0＝不限制）
   fatigueCap:null,      // 疲勞值上限（見下方 GUARD_FATIGUE_DECAY）；null＝不限制
   twoDayMaxShifts:3     // 相鄰兩天合計最多幾班
  }),
  officer:({
   minGapDays:1,         // 安官兩班至少相隔幾天（1＝可相鄰日；2＝站一歇一）
-  maxConsecutiveDays:2, // 安官最多連站幾天（2＝不可連續三天）；一天最多一班
+  maxConsecutiveDays:3, // 安官最多連站幾天（3＝不可連續四天）；一天最多一班
+  weekMaxShifts:3,      // 任何連續 7 天內最多幾班（0＝不限制）
   fatigueCap:null,      // 疲勞值上限；null＝不限制
-  restHours:6           // 安官跨日兩班之間至少休息幾小時（例：22–24 接隔天 06–12 可，接 00–02 不可）
+  restHours:12          // 安官跨日兩班之間至少休息幾小時（例：18–22 接隔天 12–18 可，接 06–12 不可）
  }),
  shared:({
   sameSlotWindowDays:2, // 幾天內不可重複同一時段
+  sameSlotMonthMax:3,   // 同一時段每人每月最多幾次（0＝不限制）
   sundayStayGapWeeks:1, // 星期日留守後幾週內不可再留守（1＝不可連續兩週）
   maxConsecutiveNights:2 // 夜哨（22–06）最多連續幾晚（2＝不可連續三晚；0＝不限制）。22–24 算當晚，00–06 算前一晚
  })
@@ -3328,12 +3342,11 @@ const GUARD_FAIRNESS=({
  monthlyCapRatio:1.5,                              // 上限＝本月可排人員平均班數 × 此倍數（無條件進位）；0＝不設上限
  monthlyCapFixed:({door:null,officer:null}), // 填數字則改用固定上限，例如 door:12
  // 勤務負擔點數：每一班依時段給點數，假日再加點；在「每人總班數已最公平」的前提下平衡點數，並跨月累計。
- burdenMode:1,          // 1＝依勤務負擔點數平衡；0＝舊算法（夜哨、午哨分開平衡）
  holidayBonus:0.5,      // 假日班額外加的點數
  holidayWeight:1,       // 假日班數平均的重要性：1＝多 1 個假日班視同多 1 點的差距；0＝只靠假日加點
  points:({
-  door:[1.5,2,2,2,1,1,1,1.5,1,1,1,1],   // 22–24、00–02、02–04、04–06、06–08、08–10、10–12、12–14、14–16、16–18、18–20、20–22
-  officer:[1.5,2,2,2,3,3.5,2]          // 22–24、00–02、02–04、04–06、06–12、12–18、18–22
+  door:[1.5,2,2.5,2,1,1,1,1,1,1,1,1],   // 22–24、00–02、02–04、04–06、06–08、08–10、10–12、12–14、14–16、16–18、18–20、20–22
+  officer:[1.5,2,2.5,2,3,3,3]          // 22–24、00–02、02–04、04–06、06–12、12–18、18–22
  })
 });
 // 預設值＝上方表格的數值；各月份的自訂值存在「排班規則與每人上限」設定（#ruleSettings，只存與預設不同的項目）。
@@ -3341,13 +3354,14 @@ const GUARD_RULE_DEFAULTS=JSON.parse(JSON.stringify({shift:GUARD_SHIFT_RULES,fai
 const GUARD_RULE_FIELDS=[
  ['shift.door.maxConsecutiveDays','大門最多連站','天',1,7,1],
  ['shift.door.restHours','兩班之間至少休息','小時',0,20,1],
- ['shift.door.dailyMaxShifts','大門同一天最多','班',1,12,1],
- ['shift.door.dailyMaxHours','大門同一天最多','小時',2,24,1],
+ ['shift.door.weekMaxShifts','大門任 7 天內最多','班（0＝不限制）',0,14,1],
  ['shift.door.twoDayMaxShifts','大門相鄰兩天合計最多','班',1,24,1],
  ['shift.officer.minGapDays','安官兩班至少相隔','天（1＝可相鄰日；2＝站一歇一）',1,7,1],
  ['shift.officer.maxConsecutiveDays','安官最多連站','天（一天最多一班）',1,7,1],
  ['shift.officer.restHours','安官跨日兩班至少休息','小時',0,20,1],
+ ['shift.officer.weekMaxShifts','安官任 7 天內最多','班（0＝不限制）',0,7,1],
  ['shift.shared.sameSlotWindowDays','同一時段幾天內不重複','天',1,7,1],
+ ['shift.shared.sameSlotMonthMax','同一時段每人每月最多','次（0＝不限制）',0,31,1],
  ['shift.shared.sundayStayGapWeeks','星期日留守後幾週內不再留守','週',0,4,1],
  ['shift.shared.maxConsecutiveNights','夜哨（22–06）最多連續','晚（0＝不限制）',0,7,1],
  ['shift.door.fatigueCap','大門疲勞值上限（留空＝不限制）','點',1,40,0.5,true],
@@ -3355,15 +3369,15 @@ const GUARD_RULE_FIELDS=[
  ['fairness.monthlyCapRatio','每人每月上限＝可排人員平均的','倍（0＝不設上限）',0,5,0.1],
  ['fairness.monthlyCapFixed.door','大門固定上限（留空＝依倍數）','班',1,62,1,true],
  ['fairness.monthlyCapFixed.officer','安官固定上限（留空＝依倍數）','班',1,62,1,true],
- ['fairness.burdenMode','公平計算方式','1＝勤務負擔點數；0＝夜哨午哨分開（舊）',0,1,1],
  ['fairness.holidayBonus','假日班額外加','點',0,3,0.5],
  ['fairness.holidayWeight','假日班數平均的重要性','1＝多 1 個假日班視同差 1 點',0,3,0.5],
  ...['22–24','00–02','02–04','04–06','06–08','08–10','10–12','12–14','14–16','16–18','18–20','20–22'].map((t,i)=>['fairness.points.door.'+i,'大門 '+t,'點',0.5,5,0.5]),
  ...['22–24','00–02','02–04','04–06','06–12','12–18','18–22'].map((t,i)=>['fairness.points.officer.'+i,'安官 '+t,'點',0.5,8,0.5])
 ];
-// 每一班的負擔點數（×2 取整數，供精算引擎使用）；舊算法時回傳 null
+// 每一班的負擔點數（×2 取整數，供精算引擎使用）
 function burdenScaled(pool,t){return Math.round(2*((GUARD_FAIRNESS.points[pool][t.num-1]||1)+(t.holiday?GUARD_FAIRNESS.holidayBonus:0)));}
-function burdenOn(){return GUARD_FAIRNESS.burdenMode===1;}
+// 大門同一天最多幾班：由休息時數推得（2 小時一班、一天 24 小時），再受「相鄰兩天合計」限制
+function doorDailyMax(){const D=GUARD_SHIFT_RULES.door;return Math.min(D.twoDayMaxShifts,Math.floor(22/(2+D.restHours))+1);}
 // 疲勞值：每一班的負荷＝該時段的勤務負擔點數（不含假日加點），站完當天算 100%，之後每天依下表遞減，第 8 天起歸零。
 // 某人「有站班的那一天」的疲勞值＝當天與前 7 天所有班的負荷 × 對應比例的總和（含上個月的班）。
 // 為了讓各處算出來完全一致，內部用整數：負荷 ×2（點數只會是 0.5 的倍數）、比例 ×100，所以疲勞值 ×200。
@@ -3439,8 +3453,9 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
      if(rule.pool&&rule.pool!==pool)continue;
      // 永久的勤務資格限制以 ±999999 天表示，因此用區間比較，不逐日列舉
      if(d<anchor[rule.r[0]]+rule.r[1]||d>anchor[rule.r[2]]+rule.r[3])continue;
-     if(rule.weekend&&!(wday(d)===0||wday(d)===6))continue;
+     if(rule.weekend&&!(wday(d)===0||wday(d)===6||(rule.holiday&&t.holiday)))continue;
      if(rule.slots==='night'&&!(t.start<6||t.start>=22))continue;
+     if(rule.slots==='eve'&&!(t.start>=22))continue;
      if(rule.hours){const [from,to]=rule.hours;if(t.start>=to||t.start+t.dur<=from)continue;}
      // 限排：星期與時段都符合才可排（班要整段落在時段內）
      if(rule.only&&e.days.indexOf(wday(d))>=0&&e.hours[0]<=t.start&&t.start+t.dur<=e.hours[1])continue;
@@ -3479,12 +3494,20 @@ function independentScheduleAudit(model,solutions,pins={},previousSundayRule=fal
     if(pool==='officer'&&GUARD_SHIFT_RULES.officer.minGapDays<=1){const KO=GUARD_SHIFT_RULES.officer.maxConsecutiveDays,span=Array.from({length:KO},(_,k)=>day-k-1);
      if(span.every(x=>dayGroups.has(x))&&[day,...span].some(x=>dayGroups.get(x).some(t=>!t.hist)))add(dateText(day)+' '+p.id+' 安官連續'+guardNumeral(KO+1)+'天站哨');}
     if(pool==='door'){
-     if(group.reduce((n,t)=>n+t.dur,0)>RD.dailyMaxHours)add(dateText(day)+' '+p.id+' 大門勤務超過'+RD.dailyMaxHours+'小時');
-     if(group.length>RD.dailyMaxShifts)add(dateText(day)+' '+p.id+' 大門同日超過'+RD.dailyMaxShifts+'班');
      const ordered=group.slice().sort((a,b)=>a.start-b.start);
      for(let k=1;k<ordered.length;k++)if(ordered[k].start-ordered[k-1].end<RD.restHours)add(dateText(day)+' '+p.id+' 兩班休息少於'+RD.restHours+'小時');
     }
    }
+   // 任 7 天內最多幾班：以每個本月站班日為終點或起點的 7 天視窗逐一數
+   const WK=GUARD_SHIFT_RULES[pool].weekMaxShifts;
+   if(WK){
+    const days=all.map(t=>t.day);
+    for(const t of all){if(t.hist)continue;
+     for(let first=t.day-6;first<=t.day;first++){const n=days.filter(d=>d>=first&&d<first+7).length;if(n>WK){add(p.id+' '+dateText(first)+' 起 7 天內 '+n+' 班，超過 '+WK+' 班');break;}}}
+   }
+   // 同一時段每月最多幾次（只算本月）
+   const SM=GUARD_SHIFT_RULES.shared.sameSlotMonthMax;
+   if(SM){const per={};for(const t of all)if(!t.hist)per[t.num]=(per[t.num]||0)+1;for(const k in per)if(per[k]>SM)add(p.id+' 第 '+k+' 班本月站 '+per[k]+' 次，超過 '+SM+' 次');}
    // 夜哨連續晚數：把夜哨換算成「第幾晚」（22 時起算當晚，06 時前算前一晚），找連續的晚
    const maxNights=typeof nightLimit==='function'?nightLimit():(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);
    if(maxNights){
@@ -3838,8 +3861,9 @@ function eventRuleReason(e,t,p){
   if(rule.pool&&rule.pool!==p.pool)continue;
   const lo=(rule.r[0]==='S'?e.start:e.end)+rule.r[1],hi=(rule.r[2]==='S'?e.start:e.end)+rule.r[3],d=t.day;
   if(d<lo||d>hi)continue;
-  if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
+  if(rule.weekend&&!(['六','日'].includes(weekday(d))||(rule.holiday&&t.holiday)))continue;
   if(rule.slots==='night'&&!night(t))continue;
+  if(rule.slots==='eve'&&t.start<22)continue;
   if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
   if(rule.only){
    const wd='日一二三四五六'.indexOf(weekday(d));
@@ -3898,7 +3922,13 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
   for(const d of days){let f=0;GUARD_FATIGUE_DECAY.forEach((w,k)=>{f+=(load.get(d-k)||0)*w;});if(f>cap200)return '疲勞值超過上限 '+(cap200/200);}
  }
  if(t.pool==='door'&&sameDay+1+Math.max(prev,next)>D.twoDayMaxShifts)return '大門相鄰兩日合計最多'+guardNumeral(D.twoDayMaxShifts)+'班';
- if(t.pool==='door'&&(sameDay>=D.dailyMaxShifts||hours+t.dur>D.dailyMaxHours))return '大門同日總時數超過'+guardNumeral(D.dailyMaxHours)+'小時';
+ if(t.pool==='door'&&sameDay>=doorDailyMax())return '大門同日最多'+guardNumeral(doorDailyMax())+'班';
+ // 任 7 天內最多幾班（含上月）
+ const WK=GUARD_SHIFT_RULES[t.pool].weekMaxShifts;
+ if(WK){for(let s0=t.day-6;s0<=t.day;s0++){let n=1;for(const u of own)if(u.day>=s0&&u.day<=s0+6)n++;if(n>WK)return '任七天內超過'+guardNumeral(WK)+'班';}}
+ // 同一時段每月最多幾次（只算本月）
+ const SM=S.sameSlotMonthMax;
+ if(SM){let n=1;for(const u of own)if(!u.hist&&u.num===t.num)n++;if(n>SM)return '同一時段本月超過'+guardNumeral(SM)+'次';}
  return '';
 }
 // 強制補人（例外）：例外班 X 不檢查個人限制（在 recountSolution 處理）；X 與核准的配對班之間不算違規，其他一律照規則。
@@ -3936,9 +3966,12 @@ function fatigueProfile(pool,list){
 const fatigueText=v=>String(Math.round(v*100)/100);
 function forcedHeld(sol,key){const f=forcedShifts[key];return !!f&&sol.res.get(key)?.id===f.id;}
 function forcedCount(sol){return sol.tasks.filter(t=>forcedHeld(sol,t.key)).length;}
+// 目標班數依「在營天數」分配：這天至少有一班可以排就算在營（休假、受訓、值星後休班等整天不能排的日子不算）。
+// 免夜哨、義務役週末、營站等「只擋部分時段」的限制不會讓目標變少；實際排不下時由 planTargets 依可排班數調整。
+function presentDays(m,pool,p){const days=new Set();for(const t of m.tasks[pool])if(!days.has(t.day)&&!staticReason(p,t))days.add(t.day);return days.size;}
 function calcGoals(m,pool,staticOpts){
  const people=m.staff[pool],count=m.tasks[pool].length;
- const weights=people.map(p=>Math.max(0,staticOpts.get(p.key)||0)*p.weight);
+ const weights=people.map(p=>(staticOpts.get(p.key)||0)>0?presentDays(m,pool,p)*p.weight:0);
  const total=weights.reduce((a,b)=>a+b,0),goals=new Map();
  if(total===0){people.forEach(p=>goals.set(p.key,0));return goals;}
  let base=weights.map(w=>Math.floor(count*w/total));
@@ -4187,8 +4220,10 @@ function exactNeighborhoodRepairPool(m,pool,sol,pins={},limits={}){
   // shifts together; include the entire same-day set.
   const same=owned.filter(x=>x.day===t.day);
   const RD=GUARD_SHIFT_RULES.door;
-  if(t.pool==='door' && (same.reduce((n,x)=>n+x.dur,0)+t.dur>RD.dailyMaxHours || same.length>=RD.dailyMaxShifts))
-    matches.push(...same);
+  if(t.pool==='door' && same.length>=doorDailyMax())matches.push(...same);
+  // 任 7 天上限、同一時段每月上限：要一起拿掉其中幾班才放得下，所以整組列為可移動對象
+  if(GUARD_SHIFT_RULES[t.pool].weekMaxShifts)matches.push(...owned.filter(a=>Math.abs(a.day-t.day)<=6));
+  if(GUARD_SHIFT_RULES.shared.sameSlotMonthMax)matches.push(...owned.filter(a=>a.num===t.num));
   if(t.pool==='door')for(const neighbor of [t.day-1,t.day+1]){
    const pair=[...same,...owned.filter(a=>a.day===neighbor)];
    if(pair.length+p.history.filter(a=>a.day===neighbor).length>=RD.twoDayMaxShifts)matches.push(...pair);
@@ -4415,10 +4450,12 @@ function runRuleSelfTests(){
  const t=(day, num=6,pool='door')=>{const s=slots[pool].find(x=>x.num===num);return {key:pool+':'+day+':'+num,pool,day,num,start:s.start,end:s.end,dur:s.end-s.start}};
  let checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass});
  const p=mk();p.events=[{type:'休假',start:d,end:d+3}];
- c('休假前日夜哨禁排',!!staticReason(p,t(d-1,1)));c('休假前日白天可候選',!staticReason(p,t(d-1,6)));
+ c('休假前日夜哨禁排',!!staticReason(p,t(d-1,1)));c('休假前日凌晨（前兩晚）可排',!staticReason(p,t(d-1,2)));c('休假前日白天可候選',!staticReason(p,t(d-1,6)));
  c('休假最後一日禁排',!!staticReason(p,t(d+3)));c('收假當日禁排',!!staticReason(p,t(d+4)));c('收假隔日恢復',!staticReason(p,t(d+5)));
  p.events=[{type:'受訓',start:d,end:d+2}];c('受訓前一日禁排',!!staticReason(p,t(d-1)));c('結訓隔日恢復',!staticReason(p,t(d+3)));
  const q=mk('officer');q.events=[{type:'值星',start:d,end:d+2}];c('值星前後一天禁排',!!staticReason(q,t(d-1,6,'officer'))&&!!staticReason(q,t(d+3,6,'officer')));
+ c('值星後休班兩週（隔天起 14 天，大門也不排）',!!staticReason(q,t(d+3,6,'officer'))&&!!staticReason(q,t(d+16,6,'officer'))&&!staticReason(q,t(d+17,6,'officer'))&&!!staticReason({...q,pool:'door'},t(d+10,6,'door')));
+ {const b=mk();b.events=[{type:'業參日',start:d,end:d}];c('業參日當天不排、隔天可排',!!staticReason(b,t(d,6))&&!staticReason(b,t(d+1,6)));}
  q.events=[{type:'督伙',start:d,end:d}];c('督伙當日及隔日禁安官',!!staticReason(q,t(d,6,'officer'))&&!!staticReason(q,t(d+1,6,'officer')));
  p.events=[{type:'夜查',start:d,end:d}];c('夜查三日全天禁排',[-1,0,1].every(k=>!!staticReason(p,t(d+k))));
  p.events=[{type:'車勤',start:d,end:d}];{const mo=(y,m,n)=>({y,m,days:n,first:dateOf(y,m,1),last:dateOf(y,m,n)});const hs=(y,m,n,ov='')=>holidaySet(mo(y,m,n),ov,[]);const has=(set,y,m,d)=>set.has(dateOf(y,m,d));const f27=hs(2027,2,28);c('2027 春節 2/4–2/10 預置',[4,5,6,7,8,9,10].every(d=>has(f27,2027,2,d))&&!has(f27,2027,2,11)&&!has(f27,2027,2,3));c('2027 十月國慶與光復連假',[9,10,11,23,24,25].every(d=>has(hs(2027,10,31),2027,10,d))&&!has(hs(2027,10,31),2027,10,12));c('2027 年底行憲連假與元旦補假',[24,25,26,31].every(d=>has(hs(2027,12,31),2027,12,d)));c('未預置年份不帶假日、手動可補',hs(2028,2,29).size===0&&has(hs(2028,2,29,'+5'),2028,2,5));c('2026 既有假日不受影響',has(hs(2026,2,28),2026,2,14)&&has(hs(2026,12,31),2026,12,25));}
@@ -4432,7 +4469,8 @@ function runRuleSelfTests(){
  c('大門兩日 3＋1 禁排',blocked(d+1,8,[t(d,2),t(d,6),t(d,10)]));
  c('大門兩日 2＋1 可排',!blocked(d+1,7,[t(d,2),t(d,6)]));
  c('大門同一天雙班只算一日',!blocked(d+1,6,[t(d,3),t(d,10)]));
- c('大門跨日休息最少六小時',blocked(d+1,2,[t(d,1)])&&!blocked(d+1,5,[t(d,1)]));
+ {const R=GUARD_SHIFT_RULES.door.restHours,day=slots.door.filter(s=>s.start<22).sort((x,y)=>x.start-y.start),ok=day.find(s=>s.start>=R),before=day.filter(s=>s.start<R).pop();
+  c('大門跨日休息最少'+guardNumeral(R)+'小時',blocked(d+1,2,[t(d,1)])&&(!before||blocked(d+1,before.num,[t(d,1)]))&&(!ok||!blocked(d+1,ok.num,[t(d,1)])));}
  {const OR=GUARD_SHIFT_RULES.officer,ob=(day,num,other)=>!!conflict(q,t(day,num,'officer'),new Map([[q.key,other]]));
   if(OR.minGapDays>=2)c('安官站一歇一',ob(d+1,2,[t(d,4,'officer')]));
   else{
@@ -4458,6 +4496,7 @@ function runRuleSelfTests(){
   c(names[pool]+'義務役六、日與 08–22 重疊的班禁排',[sunday-1,sunday].every(day=>slots[pool].filter(overlap).every(s=>!!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役六、日 08–22 以外的班可排',[sunday-1,sunday].every(day=>slots[pool].filter(s=>!overlap(s)).every(s=>!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役平日或資格期間外可排',[sunday-8,sunday+1,sunday+13].every(day=>!staticReason(conscript,t(day,1,pool))));
+  c(names[pool]+'義務役國定假日也禁排 08–22',slots[pool].filter(overlap).every(s=>!!staticReason(conscript,{...t(sunday+2,s.num,pool),holiday:true}))&&!staticReason(conscript,t(sunday+2,slots[pool].find(overlap).num,pool)));
   const canteen=mk(pool);canteen.events=[{type:'營站人員',start:sunday-3,end:sunday+3}];
   const work=s=>s.start<18&&s.end>8;
   c(names[pool]+'營站人員每天與 08–18 重疊的班禁排',[sunday-3,sunday-1,sunday,sunday+3].every(day=>slots[pool].filter(work).every(s=>!!staticReason(canteen,t(day,s.num,pool)))));
@@ -4525,8 +4564,20 @@ function runRuleSelfTests(){
    const fp=fatigueProfile('door',[Y,X]);c('疲勞值計算：當天 100%、兩天前 50%',fp.day===X.day&&Math.abs(fp.value-atX/200)<1e-9);
   }finally{GUARD_SHIFT_RULES.door.fatigueCap=keep;}
  }
- {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
-  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
+ {// 任 7 天上限、同一時段每月上限
+  const w=mk(),R=GUARD_SHIFT_RULES,keepW=R.door.weekMaxShifts,keepS=R.shared.sameSlotMonthMax;
+  try{
+   R.door.weekMaxShifts=3;R.shared.sameSlotMonthMax=0;
+   const three=[t(d,2),t(d+2,5),t(d+4,8)];
+   c('任 7 天上限：第 4 班擋下（往前、往後都算）',!!conflict(w,t(d+6,11),new Map([[w.key,three]]))&&!!conflict(w,t(d-2,11),new Map([[w.key,three]]))&&!conflict(w,t(d+7,11),new Map([[w.key,three]])));
+   c('任 7 天上限：上個月的班也算',!!conflict(w,t(d+6,11),new Map([[w.key,[{...t(d,2),hist:true},t(d+2,5),t(d+4,8)]]])));
+   R.door.weekMaxShifts=0;R.shared.sameSlotMonthMax=2;
+   const same=[t(d,6),t(d+5,6)];
+   c('同一時段每月上限：第 3 次擋下，上個月的不算',!!conflict(w,t(d+10,6),new Map([[w.key,same]]))&&!conflict(w,t(d+10,6),new Map([[w.key,[{...t(d,6),hist:true},t(d+5,6)]]]))&&!conflict(w,t(d+10,7),new Map([[w.key,same]])));
+  }finally{R.door.weekMaxShifts=keepW;R.shared.sameSlotMonthMax=keepS;}
+ }
+ {// 例外補人：Y＝00–02、X＝06–08（同日休息不足，核准例外）、Z＝12–14（和 X 休息不足，未核准；和 Y 相隔 10 小時）
+  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,2),X=t(d,5),Z=t(d,8),far=t(d+3,6);
   const forced={[X.key]:{id:w.id,partners:[Y.key]}};
   c('例外補人：前提——X 與 Y 一般判定為違規',!!conflict(w,X,new Map([[w.key,[Y]]])));
   c('例外補人：核准的 X 與 Y 互不違規（兩個方向）',!forcedAwareConflict(w,X,[Y],forced)&&!forcedAwareConflict(w,Y,[X],forced));
@@ -4721,6 +4772,53 @@ function pointsPolish(base,pool,src,pins,objectives){
  const after=holidayImbalance(mt,a);
  return {changed,before:before.value,after:after.value,ptsBefore,ptsAfter:ref[ref.length-2],assignments:a};
 }
+// 第 7、8 項（排在所有已證明目標之後）：疲勞值與時段分散的精修。
+// 兩人互換班次：前面每一項目標都不能變差（依完整規則判定合法）；再比「每人本月最高疲勞值」由高到低排序後的序列
+// （先讓最累的人變輕，再看第二累的…），相同時再比時段分散（同一時段重複、兩班間隔不到 72 小時都扣分）。
+// 用固定亂數種子與固定次數，同樣的資料一定得到同樣的結果。
+async function spreadPolish(base,pool,src,objectives,{tries=120000,check=()=>{}}={}){
+ const staff=base.m.staff[pool],mt=base.m.tasks[pool],sol=base.solutions[pool],index=new Map(staff.map((p,i)=>[p.id,i]));
+ const a=mt.map(t=>{const w=sol.res.get(t.key);return w?index.get(w.id):-1;});
+ const fixed=new Set(src.pins.map(x=>x[0]));mt.forEach((t,j)=>{if(forcedHeld(sol,t.key))fixed.add(j);});
+ const own=staff.map(p=>new Set());a.forEach((p,j)=>{if(p>=0)own[p].add(j);});
+ const listOf=(p,set)=>[...staff[p].history,...[...set].map(j=>mt[j])];
+ const fat=(p,set)=>Math.round(fatigueProfile(pool,listOf(p,set)).value*200);
+ const spread=(p,set)=>{
+  const cur=[...set].map(j=>mt[j]),c={};let s=0;
+  for(const t of cur)c[t.num]=(c[t.num]||0)+1;for(const n of Object.values(c))if(n>1)s+=3*(n-1)**2;
+  const at=[...staff[p].history,...cur].map(t=>24*t.day+t.start).sort((x,y)=>x-y);
+  for(let i=1;i<at.length;i++){const g=at[i]-at[i-1];if(g<72)s+=((72-g)/24)**2;}
+  return s;
+ };
+ const F=staff.map((_,p)=>fat(p,own[p])),SP=staff.map((_,p)=>spread(p,own[p]));
+ const desc=arr=>arr.slice().sort((x,y)=>y-x);
+ const cmp=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
+ const before={max:Math.max(0,...F)/200,spread:SP.reduce((x,y)=>x+y,0)};
+ let ref=objectives(src,a),order=desc(F),total=before.spread,changed=false;
+ const movable=a.map((p,j)=>p>=0&&!fixed.has(j)?j:-1).filter(j=>j>=0);
+ if(movable.length<2)return {changed:false,before,after:before,assignments:a};
+ const legal=(p,drop,add)=>{const person=staff[p],list=[...person.history,...[...own[p]].filter(k=>k!==drop).map(k=>mt[k])];
+  return !staticReason(person,mt[add])&&!conflict(person,mt[add],new Map([[person.key,list]]));};
+ const rnd=seeded(9173+mt.length*31+staff.length);
+ for(let i=0;i<tries;i++){
+  if(i%4000===0){await new Promise(r=>setTimeout(r,0));check();}
+  const j=movable[Math.floor(rnd()*movable.length)],k=movable[Math.floor(rnd()*movable.length)],p=a[j],q=a[k];
+  if(p===q)continue;
+  const P=new Set(own[p]);P.delete(j);P.add(k);const Q=new Set(own[q]);Q.delete(k);Q.add(j);
+  const fp=fat(p,P),fq=fat(q,Q),nF=F.slice();nF[p]=fp;nF[q]=fq;
+  const nOrder=desc(nF),c=cmp(nOrder,order);
+  let sp=0,sq=0;
+  if(c>0)continue;
+  if(c===0){sp=spread(p,P);sq=spread(q,Q);if(sp+sq>=SP[p]+SP[q]-1e-9)continue;}
+  if(!legal(p,j,k)||!legal(q,k,j))continue;
+  a[j]=q;a[k]=p;
+  const v=objectives(src,a);
+  if(v.some((x,n)=>x>ref[n]+1e-9*Math.max(1,Math.abs(ref[n])))){a[j]=p;a[k]=q;continue;}
+  if(c!==0){sp=spread(p,P);sq=spread(q,Q);}
+  own[p]=P;own[q]=Q;F[p]=fp;F[q]=fq;total+=sp+sq-SP[p]-SP[q];SP[p]=sp;SP[q]=sq;order=nOrder;ref=v;changed=true;
+ }
+ return {changed,before,after:{max:Math.max(0,...F)/200,spread:total},assignments:a};
+}
 let precisionStopAll=false;
 function proofFor(pool){
  if(!last)return null;
@@ -4803,9 +4901,9 @@ function gapAnalysis(pool){
   obj[key]=val;let n=0;try{n=greedy(people,baseOcc()).length;}finally{obj[key]=old;}
   if(n)rules.push({n,text:`${f[1]}：${old} → ${val} ${String(f[2]).replace(/（.*$/,'')}`});
  };
- if(pool==='door'){tryRule('shift.door.maxConsecutiveDays',1);tryRule('shift.door.restHours',-2);tryRule('shift.door.dailyMaxShifts',1);tryRule('shift.door.dailyMaxHours',2);tryRule('shift.door.twoDayMaxShifts',1);}
- else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);}
- tryRule('shift.shared.sameSlotWindowDays',-1);
+ if(pool==='door'){tryRule('shift.door.maxConsecutiveDays',1);tryRule('shift.door.restHours',-2);if(R.door.weekMaxShifts)tryRule('shift.door.weekMaxShifts',1);tryRule('shift.door.twoDayMaxShifts',1);}
+ else{if(R.officer.minGapDays>1)tryRule('shift.officer.minGapDays',-1);else tryRule('shift.officer.maxConsecutiveDays',1);tryRule('shift.officer.restHours',-2);if(R.officer.weekMaxShifts)tryRule('shift.officer.weekMaxShifts',1);}
+ tryRule('shift.shared.sameSlotWindowDays',-1);if(R.shared.sameSlotMonthMax)tryRule('shift.shared.sameSlotMonthMax',1);
  if(R.shared.maxConsecutiveNights)tryRule('shift.shared.maxConsecutiveNights',1);
  if(R[pool].fatigueCap!=null)tryRule('shift.'+pool+'.fatigueCap',1);
  rules.sort((a,b)=>b.n-a.n);
@@ -4928,7 +5026,7 @@ function pointsProblemKey(src){
 }
 async function runPrecision(pool,draft=null,group=null){
  const officer=pool==='officer',label=officer?'安官':'大門',objectives=officer?officerObjectives:doorObjectives;
- const labels=officer?['缺班','個人目標偏差 L1（已計折抵）',burdenOn()?'勤務負擔點數':'艱苦哨與時數公平分數','假日班公平']:['缺班','同日額外班次','個人目標偏差 L1','本月連站兩天（人次）',burdenOn()?'勤務負擔點數':'艱苦哨分數','假日班公平'];
+ const labels=officer?['缺班','個人目標偏差 L1（已計折抵）','本月連站兩天（人次）','勤務負擔點數','假日班公平']:['缺班','同日額外班次','個人目標偏差 L1','本月連站兩天（人次）','勤務負擔點數','假日班公平'];
  const panel=precisionPart(pool,'Panel'),report=precisionPart(pool,'Report'),status=$('offlineReport');
  if(offlineJobs.size&&!group&&!draft?.parallel){status.textContent='請先停止正在執行的精修，再啟動精算。';return;}
  if(!draft&&(!last||!allowFreshEdit()||loadedSig!==currentInputSig())){status.textContent='請先建立有效的本月班表。';return;}
@@ -5055,6 +5153,27 @@ async function runPrecision(pool,draft=null,group=null){
    }else if(polished.before>0)holidayNote='　假日班已無法在不影響其他目標下再平均。';
    else if(!holidaySkipped)holidayNote='';
   }catch(e){holidayNote='　假日班公平精修略過：'+e.message+'。';}
+  // 第 7、8 項：疲勞值與時段分散精修（前面各項不變差）
+  let spreadNote='';
+  try{
+   const sp=await spreadPolish(base,pool,src,objectives,{tries:draft?60000:240000,check});
+   if(sp.changed){
+    check();
+    const previous=base.solutions,ids=compactAssignments(previous);
+    ids[pool]=offlineAssignments({status:'FEASIBLE',assignments:sp.assignments},src,base.m.staff[pool]);
+    const candidate=cloneSearchCandidate(base.m,previous,ids);
+    verifyOptimization(base.m,candidate,pins,{door:previous.door.missing,officer:previous.officer.missing});
+    const before=draft?null:scheduleRows(previous),beforeRef=draft?null:scheduleReferenceCode();
+    base.solutions=candidate;snapshot.signature=precisionPoolSignature(candidate,pool);
+    try{if(!draft){render();if(showIndependentAudit().issues.length)throw Error('獨立巡檢未通過');}}
+    catch(e){base.solutions=previous;snapshot.signature=precisionPoolSignature(previous,pool);if(!draft)render();throw e;}
+    signature=precisionPoolSignature(candidate,pool);
+    if(!draft){appendChangeLog(label+'疲勞值與時段分散精修',shiftDiff(before,scheduleRows(candidate)),{reason:'兩人互換班次，最累的人變輕、同時段不集中；前面各項目標都不變差',beforeRef,afterRef:scheduleReferenceCode()});
+     renderChangeHistory();if(!saveAutoNow())saveWarning='。本機自動存檔失敗，請使用「備份全部」';}
+    spreadNote='　疲勞值精修：最高 '+fatigueText(sp.before.max)+' → '+fatigueText(sp.after.max)+'，時段分散扣分 '+sp.before.spread.toFixed(1)+' → '+sp.after.spread.toFixed(1)+'。';
+   }
+  }catch(e){if(!current())throw e;spreadNote='　疲勞值精修略過：'+e.message+'。';}
+  holidayNote+=spreadNote;
   // 精修後若已達理論下限（每人總班數固定、全部填滿時的有效下限），假日班公平也就證明最優；表格同步更新。
   let holidayProvenByBound=false;
   if(holidaySkipped){
@@ -5086,7 +5205,7 @@ async function runPrecision(pool,draft=null,group=null){
  {const rec=appStore.months[activeMonth];if(rec&&snapshot.month===activeMonth){rec.proof={...(rec.proof||{}),[pool]:{...snapshot}};if(typeof saveAutoSoon==='function')saveAutoSoon();}}
  if(typeof renderQualitySummary==='function')renderQualitySummary();
  const device=safetyHit?'（本次運算受裝置速度影響，換一台裝置重排可能略有不同）':'';
- return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達一鍵排班運算上限），建議到班表頁「最佳化與修復」按「精算並證明最優」。':label+(burdenOn()?'勤務負擔點數':'艱苦哨')+'／連站等次要公平項目已達一鍵排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
+ return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達一鍵排班運算上限），建議到班表頁「最佳化與修復」按「精算並證明最優」。':label+('勤務負擔點數')+'／連站等次要公平項目已達一鍵排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
 }
 
 // #endregion
@@ -5139,6 +5258,8 @@ function solverBuildRequest(m,solutions){
   }
   // 夜哨連續晚數：前後月份已站夜哨的晚
   people.forEach((p,i)=>{persons[i].nightHist=[...new Set(p.history.filter(night).map(t=>t.start>=22?t.day:t.day-1))];});
+  // 任 7 天上限：前後月份 6 天內的班
+  people.forEach((p,i)=>{const c=new Map();for(const t of p.history)if(t.day>=m.month.first-6&&t.day<=m.month.last+6)c.set(t.day,(c.get(t.day)||0)+1);persons[i].weekHist=[...c];});
   // 疲勞值：上個月最後幾天的班
   people.forEach((p,i)=>{persons[i].fatigueHist=p.history.filter(t=>t.day<m.month.first).map(t=>[t.day,fatigueLoad2(pool,t)]);});
   const personById=new Map(people.map((p,i)=>[p.id,i]));
@@ -5153,8 +5274,8 @@ function solverBuildRequest(m,solutions){
   tasks.forEach((t,j)=>{if(Object.prototype.hasOwnProperty.call(pinnedShifts,t.key)){
    const who=personById.get(pinnedShifts[t.key]);if(who===undefined)throw Error('人工固定人員不存在於名冊');pins.push([j,who]);
   }});
-  if(burdenOn()){const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
-  out[pool]={points:burdenOn()?tasks.map(t=>burdenScaled(pool,t)):undefined,holidayWeight:burdenOn()?GUARD_FAIRNESS.holidayWeight:0,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
+  {const off=burdenOffsets(m,pool,persons);persons.forEach((p,i)=>p.burdenOffset=off[i]);}
+  out[pool]={points:tasks.map(t=>burdenScaled(pool,t)),holidayWeight:GUARD_FAIRNESS.holidayWeight,tasks:tasks.map(t=>({day:t.day,num:t.num,start:t.start,end:t.end,dur:t.dur,
    stay:sundayStay(t),night:night(t),noon:noon(t),holiday:!!t.holiday})),people:persons,pins,rules:JSON.parse(JSON.stringify(GUARD_SHIFT_RULES)),
    fatigue:fatigueCap200(pool)?{cap:fatigueCap200(pool),decay:GUARD_FATIGUE_DECAY.slice(),byNum:Object.fromEntries(tasks.map(t=>[t.num,fatigueLoad2(pool,t)]))}:null,
    baseline:tasks.map(t=>{const assigned=res.res.get(t.key);return assigned?personById.get(assigned.id):null;})};
@@ -5269,6 +5390,35 @@ function renderPersonalAgenda(){
  $('agendaSummary').textContent=`${p.rank} ${p.name} · 本月 ${own.length} 班／${own.reduce((a,t)=>a+t.dur,0)} 小時 · 假期 ${own.filter(t=>t.holiday).length} 班 · 本月建議實站 ${st?.target??0} 班（基本配額 ${st?.goal??0}） · 夜哨 ${st?.night??0} 班 · 午間 ${st?.noon??0} 班 · 督伙折抵 ${p.mealCredit} · 前月減班 ${p.carry}${fp.day!=null?` · 疲勞值最高 ${fatigueText(fp.value)}（${dateText(fp.day).slice(5).replace('-','/')}${fcap!=null?'，上限 '+fcap:''}）`:''}`;
  $('agendaList').innerHTML=own.length?own.map(t=>`<div class="agenda-item"><b>${dateText(t.day)} 星期${weekday(t.day)}</b><span>第 ${t.num} 班 · ${fmt(t)} ${night(t)?'· 夜哨':noon(t)?'· 午間':''} · 疲勞 ${fatigueText(fp.byDay.get(t.day)??0)}</span></div>`).join(''):'<div class="help">本月沒有排入班次。</div>';
  renderSwapPanel(pool,p);
+ const box=$('agendaExplain');box.hidden=false;$('agendaExplainText').textContent=explainPerson(pool,p);$('agendaExplainStatus').textContent='';
+}
+// 解釋卡：用排班人看得懂的話說明這個人的班數怎麼來（可直接貼給當事人）
+function explainPerson(pool,p){
+ const m=last.m,sol=last.solutions[pool],tasks=m.tasks[pool],people=m.staff[pool],st=sol.stats.find(s=>s.p.key===p.key)||{};
+ const own=personShifts(pool,p),month=m.month,days=month.last-month.first+1,n=tasks.length,names={door:'大門',officer:'安官'};
+ // 整天不能排的日子，依第一個擋住的原因分類
+ const off=new Map();
+ for(let d=month.first;d<=month.last;d++){
+  const ts=tasks.filter(t=>t.day===d),why=ts.map(t=>staticReason(p,t));
+  if(why.every(Boolean)){const k=why[0].split('（')[0];off.set(k,(off.get(k)||0)+1);}
+ }
+ const present=presentDays(m,pool,p),avail=new Map();
+ for(const q of people){let c=0;for(const t of tasks)if(!staticReason(q,t))c++;avail.set(q.key,c);}
+ const totalW=people.reduce((s,q)=>s+((avail.get(q.key)||0)>0?presentDays(m,pool,q)*q.weight:0),0);
+ const per=totalW?n/totalW:0,cap=m.capInfo?.[pool]?.cap;
+ const pts=own.reduce((a,t)=>a+burdenScaled(pool,t)/2,0),allPts=sol.tasks.reduce((a,t)=>a+(sol.res.get(t.key)?burdenScaled(pool,t)/2:0),0),filled=sol.tasks.filter(t=>sol.res.get(t.key)).length;
+ const fair=filled?allPts/filled*own.length:0,fp=fatigueProfile(pool,[...p.history,...own]);
+ const lines=[];
+ lines.push(`${p.rank} ${p.name}（${names[pool]}）${month.y}/${month.m} 班數說明`);
+ lines.push(`1. 本月 ${names[pool]}共 ${n} 班，依每個人「在營天數」比例分配。`);
+ lines.push(`2. 你本月在營 ${present} 天（全月 ${days} 天${off.size?'；不在營：'+[...off].map(([k,v])=>k+' '+v+' 天').join('、'):''}）。`);
+ if(p.weight!==1)lines.push(`3. 業參比例 ${Math.round(p.weight*100)/100}，配額依比例打折。`);
+ lines.push(`${p.weight!==1?4:3}. 全體每 1 個在營天約分到 ${per.toFixed(3)} 班，所以基本配額 ${st.goal??0} 班。`);
+ const credits=[];if(p.mealCredit)credits.push('督伙折抵 '+p.mealCredit+' 班');if(p.carry)credits.push('上月多站折抵 '+p.carry+' 班');
+ lines.push(`${p.weight!==1?5:4}. ${credits.length?credits.join('、')+'，':''}再依大家能站的時段調整，建議實站 ${st.target??0} 班${Number.isFinite(cap)?'（每人上限 '+cap+' 班）':''}。`);
+ lines.push(`實際排了 ${own.length} 班${own.length!==(st.target??0)?'（和建議差 '+(own.length-(st.target??0))+' 班：規則限制下排不剛好）':''}。`);
+ lines.push(`勤務負擔點數 ${pts.toFixed(1)} 點，依班數平均應得 ${fair.toFixed(1)} 點；假日班 ${own.filter(t=>t.holiday).length} 班；疲勞值最高 ${fp.day!=null?fatigueText(fp.value):'0'}。`);
+ return lines.join('\n');
 }
 function render(){if(!last)return;checkPrecisionDisplay();recalcAudit();refreshReadonlyPanel();refreshMinimalPanel();renderChangeHistory();
  const {m,solutions}=last,door=solutions.door,off=solutions.officer,total=m.tasks.door.length+m.tasks.officer.length,filled=total-door.missing-off.missing,invalid=door.issues.length+off.issues.length+(last.auditIssues?.length||0);
@@ -6381,7 +6531,7 @@ function renderLookup(){
  const staff=monthKey===activeMonth?last.m.staff[p.pool].find(x=>x.id===p.id):null;
  if(staff){
   const mine=personShifts(p.pool,staff);
-  const pts=burdenOn()?mine.reduce((a,t)=>a+burdenScaled(p.pool,t)/2,0):null;
+  const pts=mine.reduce((a,t)=>a+burdenScaled(p.pool,t)/2,0);
   html+=`<h4>本月班次（${mine.length} 班${pts!==null?'，勤務點數 '+pts.toFixed(1):''}）</h4>`+
    (mine.length?`<ul class="lookup-shifts">${mine.map(t=>`<li>${dateText(t.day).slice(5)}（${wd(t.day)}）${fmt(t)}${t.holiday?' <span class="tag">假日</span>':''}</li>`).join('')}</ul>`:'<p class="help">本月沒有排到班。</p>')+
    `<label class="share-consent lookup-consent"><input id="lookupConsent" type="checkbox" ${$('shareConsent').checked?'checked':''}/><span>我了解內容包含姓名與勤務時間，會確認分享對象與管道符合單位規定。</span></label>`+
@@ -6470,6 +6620,49 @@ function submitRecord(e){e.preventDefault();const def=recordDefs[currentCat];con
  $('recordStatus').textContent=saved?(vault?'已登記 '+label+'。加密存檔狀態見頁首。':'已儲存 '+label+'。'):'⚠ '+label+' 已登記在本頁，但本機存檔失敗。請先備份再關閉。';
 }
 function invalidateResult(){stopOffline('');discardMinimal();closeReadonlyPreview();$('shareTextArea').value='';$('shareCopyBox').classList.add('hidden');if(last){cacheCurrentSchedule();last=null;loadedSig='';$('results').classList.add('hidden');$('noResults').classList.remove('hidden');}refreshDashboard();}
+// 人力預警：每個連續 7 天，估算「最多能站的班數」與需要的班數。
+// 每人每天最多能站幾班（大門依休息時數推得、安官 1 班），7 天內再受連站天數與「任 7 天上限」限制；這是上限估計，排不滿的地方一定排不滿。
+function manpowerForecast(m){
+ const out={};
+ for(const pool of ['door','officer']){
+  const tasks=m.tasks[pool],people=m.staff[pool],first=m.month.first,last=m.month.last,per=slots[pool].length;
+  const dayCap=pool==='door'?doorDailyMax():1,R=GUARD_SHIFT_RULES[pool],K=R.maxConsecutiveDays||7,WK=R.weekMaxShifts||Infinity;
+  const maxDays=pool==='officer'&&R.minGapDays>1?Math.ceil(7/R.minGapDays):7-Math.floor(7/(K+1));
+  const cap=people.map(p=>{const c=new Map();for(const t of tasks)if(!staticReason(p,t))c.set(t.day,Math.min(dayCap,(c.get(t.day)||0)+1));return c;});
+  const away=people.map(p=>{const s=new Set();for(let d=first;d<=last;d++)if(!(cap[people.indexOf(p)].get(d)))s.add(d);return s;});
+  const windows=[];
+  for(let a=first;a+6<=last;a++){
+   let supply=0;
+   people.forEach((p,i)=>{const ds=[];for(let d=a;d<a+7;d++)if(cap[i].get(d))ds.push(cap[i].get(d));ds.sort((x,y)=>y-x);supply+=Math.min(WK,ds.slice(0,maxDays).reduce((x,y)=>x+y,0));});
+   const need=7*per;windows.push({a,supply,need,ratio:supply/need});
+  }
+  const short=[];
+  for(const w of windows.slice().sort((x,y)=>x.ratio-y.ratio)){
+   if(w.ratio>=1.25)break;if(short.some(s=>Math.abs(s.a-w.a)<7))continue;
+   const gone=people.map((p,i)=>({p,n:[...away[i]].filter(d=>d>=w.a&&d<w.a+7).length})).filter(x=>x.n>=3).sort((x,y)=>y.n-x.n);
+   const deficit=Math.ceil(1.25*w.need-w.supply),each=Math.min(WK,maxDays*dayCap);
+   short.push({...w,gone,move:Math.max(1,Math.ceil(deficit/each))});
+   if(short.length>=3)break;
+  }
+  out[pool]={windows,short};
+ }
+ return out;
+}
+function renderManpower(m){
+ const box=$('reviewManpower');if(!box)return;
+ if(!m){box.textContent='';box.className='message hidden';return;}
+ const f=manpowerForecast(m),names={door:'大門',officer:'安官'},md=d=>dateText(d).slice(5).replace('-','/'),lines=[];let worst='';
+ for(const pool of ['door','officer']){
+  const {short,windows}=f[pool];
+  if(!short.length){const lo=windows.length?Math.min(...windows.map(w=>w.ratio)):1;lines.push(`${names[pool]}：人力足夠（最緊的 7 天可用量是需要量的 ${Math.round(lo*100)}%）。`);continue;}
+  for(const s of short){
+   const bad=s.ratio<1;if(bad)worst='error';else if(!worst)worst='warn';
+   lines.push(`${names[pool]} ${md(s.a)}–${md(s.a+6)}：最多能排 ${s.supply} 班，需要 ${s.need} 班${bad?'，一定會缺班':'，很緊'}。`+
+    (s.gone.length?`這 7 天大多不在的人：${s.gone.slice(0,8).map(x=>x.p.name+'（'+x.n+' 天）').join('、')}。把其中約 ${s.move} 人的假錯開，人力就比較寬鬆。`:''));
+  }
+ }
+ box.className='message '+(worst||'');box.textContent='人力預警\n'+lines.join('\n');
+}
 function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('door').length+' 人';$('reviewOfficer').textContent=rosterPersons('officer').length+' 人';$('reviewEvents').textContent=recordIds.reduce((s,id)=>s+countRows(id),0)+' 筆';
  try{const m=build();
   const hasDistantDate=m.warnings.some(w=>w.code==='DATE_YEAR_FAR');
@@ -6487,6 +6680,7 @@ function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('d
   $('run').disabled=m.errors.length>0||mustReviewYear;$('reviewClearPins').classList.toggle('hidden',!Object.keys(pinnedShifts).length);
   $('reviewInfo').textContent=m.warnings.length?m.warnings.map(w=>w.msg).join('\n'):'已提供跨月已排班次。';
   if(m.warnings.length)$('reviewInfo').className='message warn';else $('reviewInfo').className='review-info';
+  try{renderManpower(m.errors.length?null:m);}catch(_){}
   return m;
  }catch(e){$('reviewValidation').className='message error';$('reviewValidation').textContent='資料讀取錯誤：'+e.message;$('run').disabled=true;return null;}
 }
@@ -6784,7 +6978,12 @@ function exactMinimumChangesPool(m,pool,source,pins={},config={}){
      const movable=span(first).flatMap(d=>days.get(d)||[]);
      if(movable.length)return movable.map(t=>t.key);
     }
-    for(const group of days.values())if(group.length>GUARD_SHIFT_RULES.door.dailyMaxShifts||group.reduce((n,t)=>n+t.dur,0)>GUARD_SHIFT_RULES.door.dailyMaxHours)return group.map(t=>t.key);
+    for(const group of days.values())if(group.length>doorDailyMax())return group.map(t=>t.key);
+   }
+   // 其他整組規則（連站、夜哨晚數、任 7 天上限、同時段每月上限、疲勞值）：違規的班加上可能一起構成違規的班
+   for(const t of arr){
+    const others=arr.filter(u=>u!==t);
+    if(conflict(p,t,new Map([[p.key,[...hist,...others]]])))return [t.key,...others.filter(u=>Math.abs(u.day-t.day)<=6||u.num===t.num).map(u=>u.key)];
    }
   }
   return null;
@@ -7065,7 +7264,7 @@ function toggleArchive(){
  }
  saveMonthSettings();cacheCurrentSchedule();const saved=appStore.months[activeMonth];
  saved.locked=true;saved.lockedAt=new Date().toISOString();saved.compensationOut=output;saved.inputSig=loadedSig;
- if(burdenOn())saved.burden=burdenDeltas(last.solutions);else delete saved.burden;
+ saved.burden=burdenDeltas(last.solutions);
  saveAutoNow();render();setStatus('已封存 '+activeMonth+'。本月已鎖定，次月可參照待減班數；仍須人工核對。');
 }
 function updateScheduleFreshness(){
@@ -7421,11 +7620,11 @@ function renderMonthCalendar(){
 function occupiedExcept(sol,p,target){return [...p.history,...sol.tasks.filter(t=>t.key!==target.key&&sol.res.get(t.key)?.key===p.key)];}
 function openAssign(key){if(!allowFreshEdit())return;if(!last)return;const pool=key.split(':')[0],sol=last.solutions[pool],t=sol.tasks.find(x=>x.key===key);if(!t)return;
  currentPool=pool;assignKey=key;$('assignOperator').value='';
- const prev=sol.res.get(key);const allowed=last.m.staff[pool].filter(p=>!staticReason(p,t)&&!forcedAwareConflict(p,t,occupiedExcept(sol,p,t)));
+ const prev=sol.res.get(key);const allowed=rankCandidates(pool,t,last.m.staff[pool].filter(p=>!staticReason(p,t)&&!forcedAwareConflict(p,t,occupiedExcept(sol,p,t))));
  $('assignTitle').textContent=`${dateText(t.day)} ${names[pool]} 第${t.num}班（${fmt(t)}）；目前：${prev?.name||'缺班'}`;
- $('assignPicker').innerHTML=allowed.length?allowed.map(p=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(p.id)}</option>`).join(''):'<option value="">沒有符合現有規則的候選人</option>';
+ $('assignPicker').innerHTML=allowed.length?allowed.map((p,i)=>`<option value="${esc(p.key)}">${i===0?'建議・':''}${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(candidateNote(pool,p))}</option>`).join(''):'<option value="">沒有符合現有規則的候選人</option>';
  if(prev&&allowed.some(p=>p.key===prev.key))$('assignPicker').value=prev.key;
- $('assignInfo').textContent=`找到 ${allowed.length} 名通過現有規則初步檢查的人員。確認後，此班將鎖定；下一次自動排班會保留它。`;
+ $('assignInfo').textContent=`找到 ${allowed.length} 名符合規則的人員，依「離建議班數還差多少、負擔點數偏低」排序，最上面是建議人選。確認後，此班將鎖定；下一次自動排班會保留它。`;
  // 全部人員：符合規則的可直接指定；不符合的列出原因，選了之後找出可行的互換
  const others=last.m.staff[pool].filter(p=>!allowed.includes(p)),clash=others.filter(p=>!staticReason(p,t)),fixedOut=others.filter(p=>staticReason(p,t));
  const label=(p,why)=>`<option value="${esc(p.key)}">${esc(p.name)} · ${esc(p.rank||'未填級職')} · ${esc(p.id)}${why?'｜'+esc(why.length>18?why.slice(0,18)+'…':why):''}</option>`;
@@ -7439,6 +7638,19 @@ function openAssign(key){if(!allowFreshEdit())return;if(!last)return;const pool=
  $('assignUnlock').classList.toggle('hidden',!Object.prototype.hasOwnProperty.call(pinnedShifts,key));
  $('assignSave').disabled=!allowed.length;$('assignPanel').classList.remove('hidden');$('assignPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+// 候選人排序：還差最多班才到建議班數的人優先，其次是負擔點數偏低、疲勞值較低的人
+function personLoad(pool,p){
+ const sol=last.solutions[pool],own=sol.tasks.filter(t=>sol.res.get(t.key)?.key===p.key),st=sol.stats.find(s=>s.p.key===p.key);
+ const pts=own.reduce((a,t)=>a+burdenScaled(pool,t),0)/2;
+ return {count:own.length,target:st?.target??0,pts,fatigue:fatigueProfile(pool,[...p.history,...own]).value};
+}
+function rankCandidates(pool,t,list){
+ const sol=last.solutions[pool],filled=sol.tasks.filter(x=>sol.res.get(x.key)),avg=filled.length?filled.reduce((a,x)=>a+burdenScaled(pool,x),0)/2/filled.length:0;
+ const holder=sol.res.get(t.key);
+ return list.map(p=>{const L=personLoad(pool,p),mine=holder&&holder.key===p.key;return {p,need:(L.target-L.count)+(mine?1:0),dev:L.pts-avg*L.count,f:L.fatigue};})
+  .sort((a,b)=>b.need-a.need||a.dev-b.dev||a.f-b.f||String(a.p.id).localeCompare(String(b.p.id))).map(x=>x.p);
+}
+function candidateNote(pool,p){const L=personLoad(pool,p);return `本月 ${L.count}/${L.target} 班`;}
 // 調班：X 接下這一班 t；若這班原本有人 A，A 改站 X 原本的某一班 u（互換）；原本缺班則只把 X 從 u 移過來（u 變缺班）。
 // 兩人換完後的所有班都要通過同一套規則（staticReason／conflict），才列為可行。
 function swapOptions(pool,t,X){
@@ -7455,8 +7667,15 @@ function swapOptions(pool,t,X){
    options.push({u,type:'swap'});
   }else options.push({u,type:'move'});
  }
+ // 連鎖補位：X 接 t，X 擋住的那班 u 交給第三人 D（D 原本就能直接站 u）；t 原本的人 A 少一班
+ const chains=[];
+ for(const u of mine){
+  if(conflict(X,t,new Map([[X.key,[...X.history,...mine.filter(v=>v!==u)]]])))continue;
+  const ds=last.m.staff[pool].filter(D=>D.key!==X.key&&(!A||D.key!==A.key)&&!staticReason(D,u)&&!conflict(D,u,new Map([[D.key,occupiedExcept(sol,D,u)]])));
+  for(const D of rankCandidates(pool,u,ds).slice(0,2))chains.push({u,D,type:'chain'});
+ }
  options.sort((a,b)=>Math.abs(a.u.day-t.day)-Math.abs(b.u.day-t.day)||a.u.day-b.u.day||a.u.num-b.u.num);
- return {reason,fixed:false,options:options.slice(0,10)};
+ return {reason,fixed:false,options:[...options.slice(0,10),...chains.slice(0,6)]};
 }
 function showSwapOptions(){
  const box=$('assignSwaps'),key=$('assignAll').value;box.replaceChildren();box.hidden=true;
@@ -7471,8 +7690,9 @@ function showSwapOptions(){
  if(!r.options.length){add('p','help',A?`找不到讓 ${X.name} 和 ${A.name} 互換後兩人都符合規則的班次。可以先調整其他班，或改選別人。`:`找不到可以把 ${X.name} 移過來的班次。`);forceOffer(box,pool,t,X,r.reason,A);return;}
  add('p','help',A?`以下互換會讓兩人換完後都符合規則（${A.name} 改站 ${X.name} 原本的班），按下即完成並固定兩班：`:`這班目前缺班。把 ${X.name} 的某一班移過來（那班會變缺班）：`);
  for(const o of r.options){
-  const b=add('button','ghost assign-swap',(o.type==='swap'?`與 ${X.name} 的 `:`移來 ${X.name} 的 `)+`${dateText(o.u.day).slice(5)}（${weekday(o.u.day)}）${fmt(o.u)} 第${o.u.num}班`+(o.type==='swap'?' 互換':''));
-  b.type='button';b.onclick=()=>applySwap(pool,t,o.u,X);
+  const when=`${dateText(o.u.day).slice(5)}（${weekday(o.u.day)}）${fmt(o.u)} 第${o.u.num}班`;
+  const b=add('button','ghost assign-swap',o.type==='chain'?`連鎖補位：${X.name} 接這班，${X.name} 的 ${when} 交給 ${o.D.name}（${candidateNote(pool,o.D)}）`:(o.type==='swap'?`與 ${X.name} 的 `:`移來 ${X.name} 的 `)+when+(o.type==='swap'?' 互換':''));
+  b.type='button';b.onclick=()=>o.type==='chain'?applyChain(pool,t,o.u,X,o.D):applySwap(pool,t,o.u,X);
  }
  forceOffer(box,pool,t,X,r.reason,A);
 }
@@ -7483,6 +7703,21 @@ function applySwap(pool,t,u,X){
  if(err){$('assignInfo').textContent='⚠ 已保留原班表：'+err;return;}
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
  saveAutoNow();$('reviewHint').textContent=A?`✅ 已將 ${X.name} 與 ${A.name} 互換並固定兩班，變更已加入本機紀錄。`:`✅ 已將 ${X.name} 移到這班並固定，原本那班改為缺班。`;
+}
+function applyChain(pool,t,u,X,D){
+ if(!$('assignOperator').value.trim()){$('assignInfo').textContent='請填寫本次操作者，再確認調班。';$('assignOperator').focus();return;}
+ if(!allowFreshEdit()||!last)return;
+ const sol=last.solutions[pool],A=sol.res.get(t.key)||null,op=$('assignOperator').value.trim(),reason=$('assignReason').value.trim();
+ const keys=[t.key,u.key],before=new Map(keys.map(k=>[k,sol.res.get(k)])),hadPin=new Map(keys.map(k=>[k,[Object.prototype.hasOwnProperty.call(pinnedShifts,k),pinnedShifts[k]]]));
+ const previousRef=scheduleReferenceCode(),oldForced={...forcedShifts};
+ sol.res.set(t.key,X);pinnedShifts[t.key]=X.id;sol.res.set(u.key,D);pinnedShifts[u.key]=D.id;
+ pruneForced(sol);recountSolution(sol,pool);
+ try{verifyOptimization(last.m,last.solutions,pinnedShifts);}
+ catch(e){for(const [k,p] of before)sol.res.set(k,p);for(const [k,[had,v]] of hadPin){if(had)pinnedShifts[k]=v;else delete pinnedShifts[k];}
+  forcedShifts=oldForced;recountSolution(sol,pool);$('assignInfo').textContent='⚠ 已保留原班表：'+e.message;return;}
+ appendChangeLog('人工連鎖補位固定',[{pool,day:t.day,num:t.num,before:A?.id||null,after:X.id},{pool,day:u.day,num:u.num,before:X.id,after:D.id}],{by:op,reason,beforeRef:previousRef,afterRef:scheduleReferenceCode()});
+ $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
+ saveAutoNow();$('reviewHint').textContent=`✅ ${X.name} 接下這班，${X.name} 原本的班交給 ${D.name}；兩班已固定，變更已加入本機紀錄。`;
 }
 // 互換的核心：X 接 t，t 原本的人（A）接 u（u 原本是 X 的）；兩班都固定。失敗時還原並回傳原因。
 function swapCore(pool,t,u,X,op,reason){
@@ -7656,6 +7891,7 @@ function initResultNavigation(){
   $('agendaLink').onclick=()=>{if(!ready())return;if(!personShifts(agendaCurrent.pool,agendaCurrent.p).length){say('ℹ 此人本月沒有班。');return;}
    const p=agendaCurrent.p;copyPlainText((p.name||p.id)+' '+last.m.month.m+' 月班表（點開可加入手機行事曆）：'+personalLinkFor(agendaCurrent.pool,p),$('agendaShareText'),say);};
   $('agendaSend').onclick=async()=>{if(!ready())return;try{await navigator.share({title:(agendaCurrent.p.name||agendaCurrent.p.id)+' 班表',text:text()});say('✅ 已開啟分享。');}catch(e){if(e&&e.name!=='AbortError')say('ℹ 這個 App 不支援系統分享，請改用「複製此人班表」。');}};
+  $('agendaExplainCopy').onclick=async()=>{const text=$('agendaExplainText').textContent;try{await navigator.clipboard.writeText(text);$('agendaExplainStatus').textContent='已複製';}catch(_){$('agendaExplainStatus').textContent='無法自動複製，請長按文字複製';}};
   $('agendaRecords').onclick=()=>{if(!agendaCurrent)return;lookupId=agendaCurrent.p.id;showStep('records');renderLookup();setTimeout(()=>$('personLookup').scrollIntoView({block:'start',behavior:'smooth'}),80);};
  }
 

@@ -183,8 +183,10 @@ function exactNeighborhoodRepairPool(m,pool,sol,pins={},limits={}){
   // shifts together; include the entire same-day set.
   const same=owned.filter(x=>x.day===t.day);
   const RD=GUARD_SHIFT_RULES.door;
-  if(t.pool==='door' && (same.reduce((n,x)=>n+x.dur,0)+t.dur>RD.dailyMaxHours || same.length>=RD.dailyMaxShifts))
-    matches.push(...same);
+  if(t.pool==='door' && same.length>=doorDailyMax())matches.push(...same);
+  // 任 7 天上限、同一時段每月上限：要一起拿掉其中幾班才放得下，所以整組列為可移動對象
+  if(GUARD_SHIFT_RULES[t.pool].weekMaxShifts)matches.push(...owned.filter(a=>Math.abs(a.day-t.day)<=6));
+  if(GUARD_SHIFT_RULES.shared.sameSlotMonthMax)matches.push(...owned.filter(a=>a.num===t.num));
   if(t.pool==='door')for(const neighbor of [t.day-1,t.day+1]){
    const pair=[...same,...owned.filter(a=>a.day===neighbor)];
    if(pair.length+p.history.filter(a=>a.day===neighbor).length>=RD.twoDayMaxShifts)matches.push(...pair);
@@ -411,10 +413,12 @@ function runRuleSelfTests(){
  const t=(day, num=6,pool='door')=>{const s=slots[pool].find(x=>x.num===num);return {key:pool+':'+day+':'+num,pool,day,num,start:s.start,end:s.end,dur:s.end-s.start}};
  let checks=[];const c=(name,pass)=>checks.push({name,pass:!!pass});
  const p=mk();p.events=[{type:'休假',start:d,end:d+3}];
- c('休假前日夜哨禁排',!!staticReason(p,t(d-1,1)));c('休假前日白天可候選',!staticReason(p,t(d-1,6)));
+ c('休假前日夜哨禁排',!!staticReason(p,t(d-1,1)));c('休假前日凌晨（前兩晚）可排',!staticReason(p,t(d-1,2)));c('休假前日白天可候選',!staticReason(p,t(d-1,6)));
  c('休假最後一日禁排',!!staticReason(p,t(d+3)));c('收假當日禁排',!!staticReason(p,t(d+4)));c('收假隔日恢復',!staticReason(p,t(d+5)));
  p.events=[{type:'受訓',start:d,end:d+2}];c('受訓前一日禁排',!!staticReason(p,t(d-1)));c('結訓隔日恢復',!staticReason(p,t(d+3)));
  const q=mk('officer');q.events=[{type:'值星',start:d,end:d+2}];c('值星前後一天禁排',!!staticReason(q,t(d-1,6,'officer'))&&!!staticReason(q,t(d+3,6,'officer')));
+ c('值星後休班兩週（隔天起 14 天，大門也不排）',!!staticReason(q,t(d+3,6,'officer'))&&!!staticReason(q,t(d+16,6,'officer'))&&!staticReason(q,t(d+17,6,'officer'))&&!!staticReason({...q,pool:'door'},t(d+10,6,'door')));
+ {const b=mk();b.events=[{type:'業參日',start:d,end:d}];c('業參日當天不排、隔天可排',!!staticReason(b,t(d,6))&&!staticReason(b,t(d+1,6)));}
  q.events=[{type:'督伙',start:d,end:d}];c('督伙當日及隔日禁安官',!!staticReason(q,t(d,6,'officer'))&&!!staticReason(q,t(d+1,6,'officer')));
  p.events=[{type:'夜查',start:d,end:d}];c('夜查三日全天禁排',[-1,0,1].every(k=>!!staticReason(p,t(d+k))));
  p.events=[{type:'車勤',start:d,end:d}];{const mo=(y,m,n)=>({y,m,days:n,first:dateOf(y,m,1),last:dateOf(y,m,n)});const hs=(y,m,n,ov='')=>holidaySet(mo(y,m,n),ov,[]);const has=(set,y,m,d)=>set.has(dateOf(y,m,d));const f27=hs(2027,2,28);c('2027 春節 2/4–2/10 預置',[4,5,6,7,8,9,10].every(d=>has(f27,2027,2,d))&&!has(f27,2027,2,11)&&!has(f27,2027,2,3));c('2027 十月國慶與光復連假',[9,10,11,23,24,25].every(d=>has(hs(2027,10,31),2027,10,d))&&!has(hs(2027,10,31),2027,10,12));c('2027 年底行憲連假與元旦補假',[24,25,26,31].every(d=>has(hs(2027,12,31),2027,12,d)));c('未預置年份不帶假日、手動可補',hs(2028,2,29).size===0&&has(hs(2028,2,29,'+5'),2028,2,5));c('2026 既有假日不受影響',has(hs(2026,2,28),2026,2,14)&&has(hs(2026,12,31),2026,12,25));}
@@ -428,7 +432,8 @@ function runRuleSelfTests(){
  c('大門兩日 3＋1 禁排',blocked(d+1,8,[t(d,2),t(d,6),t(d,10)]));
  c('大門兩日 2＋1 可排',!blocked(d+1,7,[t(d,2),t(d,6)]));
  c('大門同一天雙班只算一日',!blocked(d+1,6,[t(d,3),t(d,10)]));
- c('大門跨日休息最少六小時',blocked(d+1,2,[t(d,1)])&&!blocked(d+1,5,[t(d,1)]));
+ {const R=GUARD_SHIFT_RULES.door.restHours,day=slots.door.filter(s=>s.start<22).sort((x,y)=>x.start-y.start),ok=day.find(s=>s.start>=R),before=day.filter(s=>s.start<R).pop();
+  c('大門跨日休息最少'+guardNumeral(R)+'小時',blocked(d+1,2,[t(d,1)])&&(!before||blocked(d+1,before.num,[t(d,1)]))&&(!ok||!blocked(d+1,ok.num,[t(d,1)])));}
  {const OR=GUARD_SHIFT_RULES.officer,ob=(day,num,other)=>!!conflict(q,t(day,num,'officer'),new Map([[q.key,other]]));
   if(OR.minGapDays>=2)c('安官站一歇一',ob(d+1,2,[t(d,4,'officer')]));
   else{
@@ -454,6 +459,7 @@ function runRuleSelfTests(){
   c(names[pool]+'義務役六、日與 08–22 重疊的班禁排',[sunday-1,sunday].every(day=>slots[pool].filter(overlap).every(s=>!!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役六、日 08–22 以外的班可排',[sunday-1,sunday].every(day=>slots[pool].filter(s=>!overlap(s)).every(s=>!staticReason(conscript,t(day,s.num,pool)))));
   c(names[pool]+'義務役平日或資格期間外可排',[sunday-8,sunday+1,sunday+13].every(day=>!staticReason(conscript,t(day,1,pool))));
+  c(names[pool]+'義務役國定假日也禁排 08–22',slots[pool].filter(overlap).every(s=>!!staticReason(conscript,{...t(sunday+2,s.num,pool),holiday:true}))&&!staticReason(conscript,t(sunday+2,slots[pool].find(overlap).num,pool)));
   const canteen=mk(pool);canteen.events=[{type:'營站人員',start:sunday-3,end:sunday+3}];
   const work=s=>s.start<18&&s.end>8;
   c(names[pool]+'營站人員每天與 08–18 重疊的班禁排',[sunday-3,sunday-1,sunday,sunday+3].every(day=>slots[pool].filter(work).every(s=>!!staticReason(canteen,t(day,s.num,pool)))));
@@ -521,8 +527,20 @@ function runRuleSelfTests(){
    const fp=fatigueProfile('door',[Y,X]);c('疲勞值計算：當天 100%、兩天前 50%',fp.day===X.day&&Math.abs(fp.value-atX/200)<1e-9);
   }finally{GUARD_SHIFT_RULES.door.fatigueCap=keep;}
  }
- {// 例外補人：Y＝08–10、X＝12–14（同日休息不足，核准例外）、Z＝16–18（和 X 休息不足，未核准）
-  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,6),X=t(d,8),Z=t(d,10),far=t(d+3,6);
+ {// 任 7 天上限、同一時段每月上限
+  const w=mk(),R=GUARD_SHIFT_RULES,keepW=R.door.weekMaxShifts,keepS=R.shared.sameSlotMonthMax;
+  try{
+   R.door.weekMaxShifts=3;R.shared.sameSlotMonthMax=0;
+   const three=[t(d,2),t(d+2,5),t(d+4,8)];
+   c('任 7 天上限：第 4 班擋下（往前、往後都算）',!!conflict(w,t(d+6,11),new Map([[w.key,three]]))&&!!conflict(w,t(d-2,11),new Map([[w.key,three]]))&&!conflict(w,t(d+7,11),new Map([[w.key,three]])));
+   c('任 7 天上限：上個月的班也算',!!conflict(w,t(d+6,11),new Map([[w.key,[{...t(d,2),hist:true},t(d+2,5),t(d+4,8)]]])));
+   R.door.weekMaxShifts=0;R.shared.sameSlotMonthMax=2;
+   const same=[t(d,6),t(d+5,6)];
+   c('同一時段每月上限：第 3 次擋下，上個月的不算',!!conflict(w,t(d+10,6),new Map([[w.key,same]]))&&!conflict(w,t(d+10,6),new Map([[w.key,[{...t(d,6),hist:true},t(d+5,6)]]]))&&!conflict(w,t(d+10,7),new Map([[w.key,same]])));
+  }finally{R.door.weekMaxShifts=keepW;R.shared.sameSlotMonthMax=keepS;}
+ }
+ {// 例外補人：Y＝00–02、X＝06–08（同日休息不足，核准例外）、Z＝12–14（和 X 休息不足，未核准；和 Y 相隔 10 小時）
+  const w=mk(),other={...mk(),key:'test:other',id:'T02'},Y=t(d,2),X=t(d,5),Z=t(d,8),far=t(d+3,6);
   const forced={[X.key]:{id:w.id,partners:[Y.key]}};
   c('例外補人：前提——X 與 Y 一般判定為違規',!!conflict(w,X,new Map([[w.key,[Y]]])));
   c('例外補人：核准的 X 與 Y 互不違規（兩個方向）',!forcedAwareConflict(w,X,[Y],forced)&&!forcedAwareConflict(w,Y,[X],forced));

@@ -262,7 +262,12 @@ function exactMinimumChangesPool(m,pool,source,pins={},config={}){
      const movable=span(first).flatMap(d=>days.get(d)||[]);
      if(movable.length)return movable.map(t=>t.key);
     }
-    for(const group of days.values())if(group.length>GUARD_SHIFT_RULES.door.dailyMaxShifts||group.reduce((n,t)=>n+t.dur,0)>GUARD_SHIFT_RULES.door.dailyMaxHours)return group.map(t=>t.key);
+    for(const group of days.values())if(group.length>doorDailyMax())return group.map(t=>t.key);
+   }
+   // 其他整組規則（連站、夜哨晚數、任 7 天上限、同時段每月上限、疲勞值）：違規的班加上可能一起構成違規的班
+   for(const t of arr){
+    const others=arr.filter(u=>u!==t);
+    if(conflict(p,t,new Map([[p.key,[...hist,...others]]])))return [t.key,...others.filter(u=>Math.abs(u.day-t.day)<=6||u.num===t.num).map(u=>u.key)];
    }
   }
   return null;

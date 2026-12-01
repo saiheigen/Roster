@@ -19,6 +19,7 @@ function initResultNavigation(){
   $('agendaLink').onclick=()=>{if(!ready())return;if(!personShifts(agendaCurrent.pool,agendaCurrent.p).length){say('ℹ 此人本月沒有班。');return;}
    const p=agendaCurrent.p;copyPlainText((p.name||p.id)+' '+last.m.month.m+' 月班表（點開可加入手機行事曆）：'+personalLinkFor(agendaCurrent.pool,p),$('agendaShareText'),say);};
   $('agendaSend').onclick=async()=>{if(!ready())return;try{await navigator.share({title:(agendaCurrent.p.name||agendaCurrent.p.id)+' 班表',text:text()});say('✅ 已開啟分享。');}catch(e){if(e&&e.name!=='AbortError')say('ℹ 這個 App 不支援系統分享，請改用「複製此人班表」。');}};
+  $('agendaExplainCopy').onclick=async()=>{const text=$('agendaExplainText').textContent;try{await navigator.clipboard.writeText(text);$('agendaExplainStatus').textContent='已複製';}catch(_){$('agendaExplainStatus').textContent='無法自動複製，請長按文字複製';}};
   $('agendaRecords').onclick=()=>{if(!agendaCurrent)return;lookupId=agendaCurrent.p.id;showStep('records');renderLookup();setTimeout(()=>$('personLookup').scrollIntoView({block:'start',behavior:'smooth'}),80);};
  }
 

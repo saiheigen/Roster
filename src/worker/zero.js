@@ -121,6 +121,9 @@ function solveZero(highs,src,precision=false,bandPlan=null){
     dayItems.forEach((names,d)=>{if(names.length)byDay.set(tasks[12*d].day,names.map(n=>[__fatigue.byNum[tasks[Number(n.split('_')[1])].num],n]));});
     fatigueRows(people[p],byDay,day=>joint?y(p,day-tasks[0].day):true,row=>rules.push(row));
    }
+   // 任 7 天上限、同一時段每月上限：分日階段每天最多一班，用出勤日變數；其他階段用班變數
+   if(daily)aggregateRows('door',people[p],work.map(v=>{const d=Number(v.split('_')[1]);return [tasks[12*d].day,v,v];}),row=>rules.push(row),'wk'+p);
+   else aggregateRows('door',people[p],dayItems.flatMap(names=>names.map(n=>{const j=Number(n.split('_')[1]);return [tasks[j].day,tasks[j].num,n];})),row=>rules.push(row),'wk'+p);
    if(minimum)doorLoadWindows(dayItems,people[p].edgeShifts||[0,0],row=>rules.push(row));
    if(!minimum&&(daily||joint)&&work.length){
     if(precision)rules.push(sum(work)+' = '+people[p].goal);

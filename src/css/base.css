@@ -387,6 +387,7 @@ input[type=date],input[type=month]{min-height:44px}
 .quality-detail .error{color:#a33636}
 .agenda-fields{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:15px}
 .agenda-summary{font-size:12px;line-height:1.8;color:#526d7b;margin:12px 0}
+.agenda-explain{margin:10px 0;border:1px solid var(--line,#d8e2e8);border-radius:10px;padding:8px 12px}.agenda-explain summary{cursor:pointer;font-weight:600}.explain-text{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.8;margin:8px 0}
 .agenda-list{display:grid;gap:7px;max-height:330px;overflow:auto}
 .agenda-item{display:flex;justify-content:space-between;gap:10px;border:1px solid #e2ecee;border-radius:10px;padding:9px 12px;font-size:12px;color:#355367;background:#f9fcfc}
 .agenda-item span{color:#64808d}
