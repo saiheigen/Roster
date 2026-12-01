@@ -21,7 +21,7 @@ function initUX(){
  $('ruleSettingsReset').onclick=()=>{if(isLocked()||!$('ruleSettings').value)return;if(!confirm('把本月排班規則全部恢復預設？'))return;$('ruleSettings').value='';$('ruleSettings').dispatchEvent(new Event('input',{bubbles:true}));};
  renderRuleSettings();
  $('yearReviewed').addEventListener('change',saveYearReviewApproval);
- $('checkData').onclick=reviewInputs;$('run').onclick=()=>runSchedule();$('reviewClearPins').onclick=()=>{if(!allowScheduleChange())return;pinnedShifts={};if(appStore.months[activeMonth])appStore.months[activeMonth].pins={};saveAutoNow();reviewInputs();setStatus('✅ 已解除本月人工固定。既有班表仍保留，但重新排班時可自由調整。');};
+ $('checkData').onclick=reviewInputs;$('reviewClearPins').onclick=()=>{if(!allowScheduleChange())return;pinnedShifts={};if(appStore.months[activeMonth])appStore.months[activeMonth].pins={};saveAutoNow();reviewInputs();setStatus('✅ 已解除本月人工固定。既有班表仍保留，但重新排班時可自由調整。');};
  $('demo').onclick=()=>{if(Object.values(appStore.months).some(v=>v?.schedule)){alert('目前已有保存的月班表。為保護你的資料，不能直接載入示範內容。請先備份，改在全新工作環境試用。');return;}if(ids.some(id=>id!=='month'&&$(id).value.trim())&&!confirm('示範資料會取代目前尚未排班的名冊與勤務紀錄。確定嗎？'))return;pinnedShifts={};loadDemoData();rosterDisplay();$('personStatus').textContent='已載入測試人員，可以試著登記休假、按一鍵排班。';};
  $('filterDate').addEventListener('change',()=>showScheduleDate($('filterDate').value));$('filterText').addEventListener('input',render);
  $('clearFilter').onclick=()=>{$('filterText').value='';missingOnly=false;render();};
@@ -472,6 +472,7 @@ function recountSolution(sol,pool,model=last.m){
  for(const p of pp){occ.set(p.key,[...p.history]);done.set(p.key,0);hrs.set(p.key,0);hn.set(p.key,0);hm.set(p.key,0);}
  for(const t of tasks){const p=sol.res.get(t.key);if(!p)continue;occ.get(p.key).push(t);done.set(p.key,done.get(p.key)+1);hrs.set(p.key,hrs.get(p.key)+t.dur);if(night(t))hn.set(p.key,hn.get(p.key)+1);if(noon(t))hm.set(p.key,hm.get(p.key)+1);}
  let missing=0;for(const t of tasks){const p=sol.res.get(t.key);if(!p){missing++;const init=pp.filter(p=>!staticReason(p,t)).length,now=pp.filter(p=>!staticReason(p,t)&&!conflict(p,t,new Map([[p.key,occ.get(p.key)] ]))).length;verified.set(t.key,{check:'缺班',note:init===0?'初篩合格 0 人（休假／勤務資格等限制）':`初篩合格 ${init} 人；其他班次排入後可接班 ${now} 人（仍可能透過重新調整解決）`});continue;}
+  if(archivedOldRules){verified.set(t.key,{check:'通過',note:'依封存當時規則'});continue;}
   const waived=forcedShifts[t.key]?.id===p.id,reason=(waived?'':staticReason(p,t))||forcedAwareConflict(p,t,occupiedExcept(sol,p,t)),ex=!reason&&waived?forcedShifts[t.key]:null;
   const check=reason?'違規':ex?'例外':'通過';verified.set(t.key,{check,note:reason||(ex?`例外：${ex.rule||'不符合規則'}${ex.by?'；核准：'+ex.by:''}`:'')});if(reason)issues.push(`${dateText(t.day)} ${names[pool]} ${t.num} 班 ${p.name}：${reason}`);
  }
@@ -489,13 +490,26 @@ function applyAssign(){if(!$('assignOperator').value.trim()){$('assignInfo').tex
  $('assignReason').value='';$('assignPanel').classList.add('hidden');assignKey=null;render();showIndependentAudit();
  saveAutoNow();$('reviewHint').textContent='✅ 已指定並固定，變更已加入本機紀錄。';
 }
-function quickSchedule(){
+// 排完是否自動精算到證明最優（每台裝置各自記住）
+function autoPrecisionOn(){try{return localStorage.getItem('guard-auto-precision')!=='0';}catch(_){return true;}}
+// 「排班」按鈕：一個按鈕排到底。
+// ① 還沒有班表或資料沒變：整月排班；② 已有班表而且資料改過：先找改動最少的修法，預覽後再套用（full＝true 時直接整月重排）；
+// ③ 排完自動精算（可在設定關閉，進行中可隨時停止並保留目前最佳班表）。
+async function quickSchedule(full=false){
  if(scheduleBusy){setStatus('排班正在運算，請勿重複點擊。','warn');return;}
  if(!allowScheduleChange())return;
  $('quickMessage').classList.remove('active');
- if(!rosterPersons('door').length||!rosterPersons('officer').length){$('quickMessage').textContent='請先建立大門與安官兩份名冊（也可在「人員名冊」載入範例名冊試用）。';$('quickMessage').classList.add('active');showStep('setup');return;}
- const m=reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed()){$('quickMessage').textContent='資料有需要修正的地方，已帶你到問題清單。';$('quickMessage').classList.add('active');showStep('review');return;}
- return runSchedule(m);
+ if(!rosterPersons('door').length||!rosterPersons('officer').length){$('quickMessage').textContent='請先建立大門與安官兩份名冊（也可在「設定 › 示範資料」載入範例名冊試用）。';$('quickMessage').classList.add('active');showStep('setup');return;}
+ const m=reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed()){$('quickMessage').textContent='資料有需要修正的地方，請看上方的資料檢查。';$('quickMessage').classList.add('active');showStep('results');return;}
+ const item=appStore.months[activeMonth];
+ if(!full&&item?.schedule&&(item.inputSig!==currentInputSig()||item.needsRuleRepair)){
+  showStep('results');refreshMinimalPanel();$('minimalPanel').open=true;
+  $('quickMessage').textContent='資料改過了：先找出改動最少的修法，請核對下方異動再按「確認套用」。要整月重排，請到「進階工具」按「保留固定班次整月重排」。';$('quickMessage').classList.add('active');
+  return minimalPreview();
+ }
+ const before=last;await runSchedule(m);
+ if(autoPrecisionOn()&&last&&last!==before&&loadedSig===currentInputSig()&&!isLocked()&&!['door','officer'].every(p=>{const q=proofFor(p);return q&&q.proven>=q.total;}))
+  await $('precisionAll').onclick();
 }
 
 // #endregion

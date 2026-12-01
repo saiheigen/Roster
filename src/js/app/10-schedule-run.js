@@ -3,10 +3,10 @@ async function runSchedule(reviewedModel){
  if(scheduleBusy){setStatus('排班正在運算，請勿重複啟動。','warn');return;}
  if(!allowScheduleChange())return;
  if(!forcedGuard())return;
- legacyNightRules=false;
+ archivedOldRules=false;
 
  const previousLast=last,previousSig=loadedSig;
- const btn=$('run'),m=reviewedModel||reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed())return;
+ const m=reviewedModel||reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed())return;
  const carryRows=['door','officer'].flatMap(pool=>m.staff[pool].filter(p=>p.carry>0||p.carrySource==='手動').map(p=>[pool,p.id,p.carry]));
  const pendingPrior=m.warnings.some(w=>w.code==='PRIOR_UNLOCKED');
  if(carryRows.length||pendingPrior){
@@ -31,7 +31,7 @@ async function runSchedule(reviewedModel){
   }else cancelled=true;
   $('runInterrupt').disabled=true;
  });
- scheduleBusy=true;btn.disabled=true;setScheduleButtonsBusy(true);
+ scheduleBusy=true;setScheduleButtonsBusy(true);
  const current=()=>generation===scheduleGeneration&&activeMonth===startingMonth&&currentInputSig()===startingSig&&
   textSig(pinnedShifts)===startingPins&&!isLocked()&&!storagePaused;
  function check(){if(!current())throw Error('月份、資料或班表狀態已變動，請重新排班');if(cancelled)throw Error('已取消排班');}
@@ -52,7 +52,7 @@ async function runSchedule(reviewedModel){
   for(const p of ['door','officer'])recountSolution(solutions[p],p,m);
   await phase(56,'核對兩表與固定班次');
   verifyOptimization(m,solutions,pins,missing);
-  let base={m,solutions,scheduleRules:9};
+  let base={m,solutions,scheduleRules:RULES_VERSION};
   if(previousLast&&previousSig===startingSig&&previousLast.m.month.first===m.month.first){
    const oldIds=compactAssignments(previousLast.solutions),ids=compactAssignments(solutions);
    const frame=solverBuildRequest(m,solutions).pools;
@@ -101,7 +101,7 @@ async function runSchedule(reviewedModel){
    setStatus('排班未完成：'+(e?.message||e),'error');
   }
  }finally{
-  scheduleBusy=false;btn.disabled=false;setScheduleButtonsBusy(false);closeProgress(view);
+  scheduleBusy=false;setScheduleButtonsBusy(false);closeProgress(view);
   if(activeMonth===startingMonth&&generation===scheduleGeneration)showStep(destination);
  }
 }
@@ -442,7 +442,7 @@ function applyMinimal(){
   if(yearReviewRequired())throw Error('疑似年份尚未確認');
   verifyOptimization(pending.m,pending.solutions,pinnedShifts);
   const oldLast=last,oldSig=loadedSig;
-  last={m:pending.m,solutions:pending.solutions,scheduleRules:9};loadedSig=pending.sig;
+  last={m:pending.m,solutions:pending.solutions,scheduleRules:RULES_VERSION};loadedSig=pending.sig;
   try{render();showIndependentAudit();
    appendChangeLog(pending.certified?(pending.proofs.door.zeroDaily?'排滿、大門零多班下最少異動（已證明）':'數學最少異動（已證明）'):'最小異動重排（未證明最優）',pending.changes,{by:$('changeOperator').value.trim(),reason:$('minimalReason').value.trim(),beforeRef:textSig(pending.before),afterRef:scheduleReferenceCode()});
    const saved=saveAutoNow();renderChangeHistory();

@@ -287,7 +287,7 @@ function emptySolution(m,pool,saved){
  return {tasks,res,options,goals,targets,missing:0,issues:[],stats:[]};
 }
 function restoreMonthResult(strict=false){
- loadMonthSettings();last=null;legacyNightRules=false;$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
+ loadMonthSettings();last=null;archivedOldRules=false;$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
  const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};forcedShifts={...(item?.forced||{})};
  if(!item?.schedule){loadedSig='';refreshDashboard();return;}
  try{const m=build();if(m.errors.length)throw Error(m.errors.slice(0,2).join('、'));
@@ -295,13 +295,11 @@ function restoreMonthResult(strict=false){
   recountSolution(solutions.door,'door',m);recountSolution(solutions.officer,'officer',m);
   let scheduleRules=item.scheduleRules;
   if(item.inputSig===currentInputSig()){
-   try{verifyOptimization(m,solutions,pinnedShifts);scheduleRules=9;}
+   try{verifyOptimization(m,solutions,pinnedShifts);scheduleRules=RULES_VERSION;}
    catch(e){
-    // 已封存、而且是加入夜哨連續晚數規則前排的班表：不套用這條規則檢視（只供查閱，不能再修改）
-    let legacy=false;
-    if(item.locked&&(scheduleRules||0)<9){legacyNightRules=true;try{verifyOptimization(m,solutions,pinnedShifts);legacy=true;}catch(_){legacyNightRules=false;}}
-    if(legacy){recountSolution(solutions.door,'door',m);recountSolution(solutions.officer,'officer',m);}
-    else if(scheduleRules>=8||independentScheduleAudit(m,solutions,pinnedShifts,scheduleRules!==7,true).length){
+    // 已封存的月份：依封存當時的規則，只供檢視（新版規則不回溯判定）；未封存的草稿要修復或重排
+    if(item.locked&&(scheduleRules||0)<RULES_VERSION){archivedOldRules=true;recountSolution(solutions.door,'door',m);recountSolution(solutions.officer,'officer',m);}
+    else{
      if(item.locked)throw e;
      item.needsRuleRepair=true;
      loadedSig='';$('noResults').textContent='草稿未通過目前的規則巡檢。可以預覽修復，或重新排班。'+String(e.message);
@@ -579,7 +577,7 @@ const recordDefs={
  carry:{title:'跨月補償',tip:'只輸入上月「多站應減班」整數；不追欠班。',hint:'人員 / 應減班數',carry:true},
  history:{title:'上月已排班次',tip:'填前月末班次供跨月檢查；建議包含前月最後兩天及上一週日留守。',hint:'大門或安官 / 日期 / 時段編號 / 人員',history:true,pool:'history'}
 };
-let currentCat='leave',editingLine=null,currentStep='setup';
+let currentCat='leave',editingLine=null,currentStep='results';
 const recordIds=Object.keys(recordDefs);
 function countRows(id){return lines(id).filter(x=>!skipHeader(x)).length;}
 function rosterPersons(pool){return lines(pool).filter(x=>!skipHeader(x)&&!x.error).map(x=>normalizeRosterFields(x.fields,pool)).filter(p=>p.id&&p.name);}

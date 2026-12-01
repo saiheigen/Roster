@@ -132,3 +132,18 @@ html.mini-mode body{background:var(--duty-board)}
 .swap-list{display:grid;gap:8px}
 .swap-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid #e3e9e6;border-radius:10px;background:#fff}
 .swap-row small{grid-column:1/-1;color:#5d6b74}
+/* 1.0 排班頁：狀態卡 */
+.plan-card .overview-side{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.plan-card .mini-stat{padding:10px 12px;box-shadow:none;border-radius:12px}
+.plan-card .mini-stat span{margin-bottom:4px}
+.plan-card .mini-stat strong{font-size:22px}
+.plan-card .overview-actions .primary.big{min-width:140px;font-size:17px}
+.plan-card .plan-review{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.plan-card .plan-review .actions{margin-top:6px}
+@media (max-width:640px){.plan-card .overview-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 1.0 規則設定：常用＋進階 */
+.rule-grid{display:block}
+.rule-grid .rule-common,.rule-grid .rule-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 16px;margin:8px 0}
+.rule-grid .rule-group{grid-column:1/-1}
+.rule-grid .rule-advanced{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.rule-grid .rule-advanced>summary{cursor:pointer;font-weight:600;color:#33566b}

@@ -4,6 +4,7 @@ function showIndependentAudit(){
   $('auditIssueCount').classList.add('hidden');
   box.className='message';box.textContent='尚未排班，無法進行結果巡檢。';return {issues:[]};
  }
+ if(archivedOldRules){$('auditIssueCount').classList.add('hidden');box.className='message safe';box.textContent='這個月份是依舊版規則封存的班表，只供檢視；新版規則不回溯檢查。';return {issues:[]};}
  let issues=[];
  try{
   const current=build();
@@ -42,9 +43,9 @@ function refreshArchivePanel(){
  const panel=$('archivePanel'),btn=$('archiveToggle'),locked=isLocked(),month=activeMonth;
  panel.classList.toggle('locked',locked);
  const item=appStore.months[month]||{};
- $('archiveTitle').textContent=locked?'🔒 '+month+' 已封存（防止誤改）':'🗂 '+month+' 尚未封存';
+ $('archiveTitle').textContent=locked?month+' 已封存（防止誤改）':month+' 尚未封存';
  $('archiveDescription').textContent=locked?'本月禁止重新排班、智慧補班及人工調班。若要修正，須先解除封存。封存不等於單位核定。':'確認班表完整且符合已實作規則後，可封存以防誤操作。封存不等於單位核定。';
- btn.textContent=locked?(unlockArmed?'再次點擊確認解除封存':'解除封存（需二次確認）'):'🔒 封存本月班表';
+ btn.textContent=locked?(unlockArmed?'再次點擊確認解除封存':'解除封存（需二次確認）'):'封存本月班表';
  $('archiveCarry').textContent=locked&&item.compensationOut?('次月待減班數：'+Object.values(item.compensationOut).reduce((s,o)=>s+Object.values(o||{}).reduce((a,b)=>a+Number(b||0),0),0)+' 班（依已實作的整數參考目標估算）'):'提醒：封存會保護排班操作，但修改共用人員／勤務資料仍可能造成歷史班表過期。';
  $('resultsRun').disabled=locked;$('smartRepair').disabled=locked;
  $('resultsRun').title=locked?'請先解除本月封存':'';$('smartRepair').title=locked?'請先解除本月封存':'';
@@ -56,7 +57,7 @@ function toggleArchive(){
   if(!unlockArmed){unlockArmed=true;refreshArchivePanel();if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=setTimeout(()=>{unlockArmed=false;refreshArchivePanel();},8000);return;}
   unlockArmed=false;if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=null;
   item.locked=false;delete item.lockedAt;delete item.compensationOut;delete item.burden;appStore.months[activeMonth]=item;
-  if(legacyNightRules){legacyNightRules=false;for(const pool of ['door','officer'])recountSolution(last.solutions[pool],pool);recalcAudit();}
+  if(archivedOldRules){saveAutoNow();restoreMonthResult();setStatus('已解除本月封存。這個月是舊版規則排的，請按「排班」依新版規則修復或重排。');return;}
   saveAutoNow();render();setStatus('已解除本月封存；後續修改會讓依賴本月的下月班表需要重新驗證。');return;
  }
  if(yearReviewRequired()){setStatus('⚠ 疑似年份筆誤尚未核對，禁止封存；請先到資料檢查頁確認。','error');showStep('review');return;}
@@ -101,7 +102,7 @@ function refreshDashboard(){
  const percent=missing===null?0:Math.max(0,Math.round(100*(total-missing)/total));
  $('overviewRate').textContent=missing===null?'尚未排班':`${percent}%`;
  $('overviewBar').style.width=percent+'%';$('overviewMissing').textContent=missing===null?'—':String(missing);
- $('overviewCountNote').textContent=(missing===null?`本月共 ${total} 班，尚未產生班表。`:`已安排 ${total-missing} / ${total} 班`)+((missing!==null&&(!appStore.lastManualBackupAt||Date.now()-appStore.lastManualBackupAt>7*864e5))?'　⚠ 近 7 天沒有手動備份，請到下方「備份與還原」匯出備份。':'');
+ $('overviewCountNote').textContent=(missing===null?`本月共 ${total} 班，尚未產生班表。`:`已安排 ${total-missing} / ${total} 班`)+((missing!==null&&(!appStore.lastManualBackupAt||Date.now()-appStore.lastManualBackupAt>7*864e5))?'　⚠ 近 7 天沒有手動備份，請到「設定 › 備份與還原」匯出備份。':'');
  const state=$('overviewBadge');state.className='state-tag'+(missing===0?' ok':missing===null?'':' warn');
  state.textContent=missing===null?'尚未排班':isLocked(month)?'已封存（需人工審核）':missing===0?'已排滿（待審核）':`仍缺 ${missing} 班`;
  if(item?.needsRuleRepair){state.className='state-tag warn';state.textContent='草稿未通過巡檢';}

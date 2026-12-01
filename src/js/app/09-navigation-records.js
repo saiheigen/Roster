@@ -1,13 +1,15 @@
 // #region 工作台導覽與輸入檢查
 function showStep(step){
- if(!['home','setup','records','review','results'].includes(step))return;
+ // 1.0 起：總覽與資料檢查都併入「排班」頁
+ if(step==='home'||step==='review')step='results';
+ if(!['setup','records','results','publish','settings'].includes(step))return;
  closeClearMonthPrompt();
  currentStep=step;
  document.body.dataset.step=step;
  document.querySelectorAll('.panel').forEach(el=>el.classList.toggle('active',el.id==='page-'+step));
  document.querySelectorAll('[data-step]').forEach(el=>el.classList.toggle('active',el.dataset.step===step));
- if(step==='home')refreshDashboard();
- if(step==='review')reviewInputs();
+ if(step==='results'){refreshDashboard();reviewInputs();}
+ if(step==='settings')refreshDashboard();
  if(step==='records')renderRecordEditor();
  if(step==='results'&&!last){$('noResults').classList.remove('hidden');$('results').classList.add('hidden');}if(step==='results')refreshMinimalPanel();
  window.scrollTo({top:0,behavior:'instant'});
@@ -119,7 +121,7 @@ function renderLookup(){
   html+=`<h4>本月班次（${mine.length} 班${pts!==null?'，勤務點數 '+pts.toFixed(1):''}）</h4>`+
    (mine.length?`<ul class="lookup-shifts">${mine.map(t=>`<li>${dateText(t.day).slice(5)}（${wd(t.day)}）${fmt(t)}${t.holiday?' <span class="tag">假日</span>':''}</li>`).join('')}</ul>`:'<p class="help">本月沒有排到班。</p>')+
    `<label class="share-consent lookup-consent"><input id="lookupConsent" type="checkbox" ${$('shareConsent').checked?'checked':''}/><span>我了解內容包含姓名與勤務時間，會確認分享對象與管道符合單位規定。</span></label>`+
-   `<div class="actions"><button type="button" class="mini primary" id="lookupCopy">📋 複製此人班表</button>${navigator.share?'<button type="button" class="mini ghost" id="lookupSend">📤 分享</button>':''}</div>`+
+   `<div class="actions"><button type="button" class="mini primary" id="lookupCopy">複製此人班表</button>${navigator.share?'<button type="button" class="mini ghost" id="lookupSend">分享</button>':''}</div>`+
    `<p class="help" id="lookupShareStatus" role="status"></p><textarea aria-label="此人班表內容" class="person-share-text hidden" id="lookupShareText" readonly spellcheck="false"></textarea>`;
  }else html+='<p class="help">'+(last?'':'排班後')+'這裡會列出本月班次'+(last?'（資料修改後請重新排班）':'')+'。</p>';
  box.innerHTML=html;
@@ -247,7 +249,7 @@ function renderManpower(m){
  }
  box.className='message '+(worst||'');box.textContent='人力預警\n'+lines.join('\n');
 }
-function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('door').length+' 人';$('reviewOfficer').textContent=rosterPersons('officer').length+' 人';$('reviewEvents').textContent=recordIds.reduce((s,id)=>s+countRows(id),0)+' 筆';
+function reviewInputs(){refreshUX();
  try{const m=build();
   const hasDistantDate=m.warnings.some(w=>w.code==='DATE_YEAR_FAR');
   const hasSuspectYear=m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT');
@@ -261,12 +263,12 @@ function reviewInputs(){refreshUX();$('reviewDoor').textContent=rosterPersons('d
     hasOverlap?'⚠ 同一人有勤務紀錄重疊，請查看下方編號與日期。':
     (hasSuspectYear||hasDistantDate||hasRosterWarning)?'⚠ 資料可解析，但仍有年份、級職或性別需要核對；請閱讀下方提醒。':'✅ 基本資料檢查通過。可開始排班。';
   $('reviewValidation').className='message '+(m.errors.length?'error':mustReviewYear?'error':hasOverlap||hasSuspectYear||hasDistantDate||hasRosterWarning?'warn':'');$('reviewValidation').textContent=messages;
-  $('run').disabled=m.errors.length>0||mustReviewYear;$('reviewClearPins').classList.toggle('hidden',!Object.keys(pinnedShifts).length);
+  $('reviewClearPins').classList.toggle('hidden',!Object.keys(pinnedShifts).length);
   $('reviewInfo').textContent=m.warnings.length?m.warnings.map(w=>w.msg).join('\n'):'已提供跨月已排班次。';
   if(m.warnings.length)$('reviewInfo').className='message warn';else $('reviewInfo').className='review-info';
   try{renderManpower(m.errors.length?null:m);}catch(_){}
   return m;
- }catch(e){$('reviewValidation').className='message error';$('reviewValidation').textContent='資料讀取錯誤：'+e.message;$('run').disabled=true;return null;}
+ }catch(e){$('reviewValidation').className='message error';$('reviewValidation').textContent='資料讀取錯誤：'+e.message;return null;}
 }
 let progressOwner=null;
 function openProgress(title,stopLabel,interrupt){

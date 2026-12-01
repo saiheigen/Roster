@@ -33,7 +33,7 @@ function initEasyUX(){
  $('clearMonthSchedule').onclick=()=>clearMonthSchedule(false);
  $('confirmClearMonth').onclick=()=>{clearMonthSchedule(true);$('clearMonthSchedule').focus();};
  $('cancelClearMonth').onclick=()=>{closeClearMonthPrompt('已取消，班表已保留。');$('clearMonthSchedule').focus();};
-  $('recordsRun').onclick=quickSchedule;$('resultsRun').onclick=quickSchedule;
+  $('recordsRun').onclick=()=>quickSchedule();$('resultsRun').onclick=()=>quickSchedule(true);
  $('minimalStart').onclick=minimalPreview;$('minimalAccept').onclick=applyMinimal;$('minimalDismiss').onclick=()=>discardMinimal('已保留原班表，未套用候選方案。');$('minimalGoReview').onclick=()=>showStep('review');
  $('prevDay').onclick=()=>moveScheduleDate(-1);$('nextDay').onclick=()=>moveScheduleDate(1);
  $('todayDay').onclick=()=>{const v=localToday();if(last&&v>=dateText(last.m.month.first)&&v<=dateText(last.m.month.last))showScheduleDate(v);};
@@ -72,9 +72,8 @@ $('shareLink').onclick=copyRosterLink;$('shareLinkSend').onclick=sendRosterLink;
   }
  };
  $('offlineStop').onclick=()=>{precisionStopAll=true;stopOffline();};
- $('overviewRun').onclick=quickSchedule;
- $('overviewCheck').onclick=()=>showStep('review');
- $('overviewSchedule').onclick=()=>showStep('results');
+ $('overviewRun').onclick=()=>quickSchedule();
+ {const box=$('autoPrecision');if(box){box.checked=autoPrecisionOn();box.onchange=()=>{try{localStorage.setItem('guard-auto-precision',box.checked?'1':'0');}catch(_){}};}}
  ['door','officer'].forEach(id=>$(id).addEventListener('input',rosterDisplay));
  $('restore').addEventListener('change',()=>setTimeout(()=>{rosterDisplay();refreshUX();},120));
  document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{$('quickMessage').classList.remove('active');}));

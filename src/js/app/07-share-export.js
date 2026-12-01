@@ -101,7 +101,7 @@ ${'<'}section class="card controls">${'<'}div>${'<'}label for="day">查看日期
 ${'<'}section class="card">${'<'}div class="tabs">${'<'}button type="button" id="door" class="active">大門衛哨${'<'}/button>${'<'}button type="button" id="officer">安全士官${'<'}/button>${'<'}/div>
 ${'<'}div class="move">${'<'}button id="prev" type="button">← 前一天${'<'}/button>${'<'}strong id="dayTitle">${'<'}/strong>${'<'}button id="next" type="button">後一天 →${'<'}/button>${'<'}/div>
 ${'<'}p class="summary" id="summary">${'<'}/p>${'<'}div class="entries" id="entries">${'<'}/div>${'<'}/section>
-${'<'}details class="card" id="personStats">${'<'}summary style="cursor:pointer;font-weight:800;min-height:44px;padding:10px 0">👤 查本月個人站哨統計（請先搜尋姓名）${'<'}/summary>${'<'}div class="summary" id="statsInfo">${'<'}/div>${'<'}div class="entries" id="statsList">${'<'}/div>${'<'}/details>
+${'<'}details class="card" id="personStats">${'<'}summary style="cursor:pointer;font-weight:800;min-height:44px;padding:10px 0">查本月個人站哨統計（請先搜尋姓名）${'<'}/summary>${'<'}div class="summary" id="statsInfo">${'<'}/div>${'<'}div class="entries" id="statsList">${'<'}/div>${'<'}/details>
 ${'<'}footer class="foot">此檔僅供查看，不含排班管理功能，也不連接網路。唯讀代表無法在此介面改動來源班表，並非防竄改或正式核定證明。資料是產生當下的快照，原排班變更後不會自動更新。${'<'}/footer>
 ${'<'}/main>
 ${'<'}scr${"ipt"} type="application/json" id="snapshotData">__RO_DATA__${'<'}/scr${"ipt"}>
@@ -177,7 +177,7 @@ function getShareDocument(){
  return buildReadonlyHtml(readonlyPayload());
 }
 function previewReadonly(){
- $('uxPublish').open=true;
+ showStep('publish');
  try{
   const reason=readonlyEligibility();if(reason)throw Error(reason);
   inlineSnap=readonlyPayload();inlinePool='door';inlineDay=inlineSnap.month+'-01';
@@ -292,7 +292,7 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.19','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 1.0','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){

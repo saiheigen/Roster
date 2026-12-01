@@ -6,7 +6,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ANCHOR = "let last=null,currentPool='door',missingOnly=false;";
-const HOOK = ANCHOR + "window.__kit={get last(){return last},staticReason,conflict," +
+const HOOK = ANCHOR + "try{localStorage.setItem('guard-auto-precision','0')}catch(_){}window.__kit={get last(){return last},staticReason,conflict," +
   "audit:()=>independentScheduleAudit(last.m,last.solutions,{}),recount:recountSolution," +
   "auditOf:sol=>independentScheduleAudit(last.m,sol,{})," +
   "forced:()=>forcedShifts,setForced:v=>{forcedShifts=v},shiftConflict:(p,t,own)=>forcedAwareConflict(p,t,own),forcedPartners:(p,t,own)=>forcedPartners(p,t,own),fatigue:(pool,list)=>fatigueProfile(pool,list)};";

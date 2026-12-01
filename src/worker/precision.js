@@ -237,110 +237,8 @@ function precisionModel(src,stage,locks,totals,cuts,certificate=null){
 }
 // Relax the calendar while keeping the monthly targets, category totals and available slot numbers.
 // Convex marginal costs give a global lower bound and the count ranges that can attain it.
-function doorFairBound(src){
- const F=src.tasks.length,den=10*F*F,groups=[];
- let numerator=0;
- for(const [key,weight] of [['night',10],['noon',7]]){
-  const total=src.tasks.filter(t=>t[key]).length,units=[];
-  const ranges=src.people.map((person,p)=>{
-   const viable=person.allowed.filter(j=>src.tasks[j][key]);
-   const numbers=[...new Set(viable.map(j=>src.tasks[j].num))],K=numbers.length;
-   const cost=n=>{
-    const q=K?Math.floor(n/K):0,rem=K?n%K:0;
-    const repeats=(K-rem)*Math.max(0,q-1)**2+rem*q*q;
-    return weight*(F*n-total*person.goal)**2+6*F**2*repeats;
-   };
-   numerator+=cost(0);
-   const cap=Math.min(viable.length,person.goal);
-   for(let k=1;k<=cap;k++)units.push({p,cost:cost(k)-cost(k-1)});
-   return {lo:0,hi:0,numbers};
-  });
-  units.sort((a,b)=>a.cost-b.cost);
-  if(units.length<total)return null;
-  const cut=total?units[total-1].cost:-Infinity;
-  for(const u of units){
-   if(u.cost<cut)ranges[u.p].lo++;
-   if(u.cost<=cut)ranges[u.p].hi++;
-  }
-  for(let i=0;i<total;i++)numerator+=units[i].cost;
-  groups.push({key,ranges});
- }
- return {value:numerator/den,groups};
-}
 
 // Exchange two shifts only when both people keep the four higher-priority scores.
-function searchDoorTimes(src,initial,floor,onBest){
- const {tasks,people}=src,allowed=people.map(p=>new Set(p.allowed)),pins=new Map(src.pins);
- const filled=initial.filter(p=>p>=0).length,den=10*filled**2;
- const nTotal=initial.filter((p,j)=>p>=0&&tasks[j].night).length,mTotal=initial.filter((p,j)=>p>=0&&tasks[j].noon).length;
- const swaps=[],movable=initial.flatMap((p,j)=>p>=0&&!pins.has(j)?[j]:[]);
- const crossDays=doorObjectives(src,initial)[1]===0,days=tasks.length/12;
- const dayOf=tasks.map((_,j)=>Math.floor(j/12));
- for(let j=0;j<initial.length;j++)if(initial[j]>=0&&!pins.has(j)){
-  for(let k=j+1;k<initial.length&&tasks[k].day===tasks[j].day;k++)
-   if(initial[k]>=0&&!pins.has(k)&&(tasks[j].night||tasks[j].noon||tasks[k].night||tasks[k].noon))swaps.push([j,k]);
- }
- if(!swaps.length)return initial;
- let best=initial,bestScore=doorObjectives(src,best)[4],seed=61937;
- const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const clashes=tasks.map((t,j)=>tasks.flatMap((u,k)=>k!==j&&incompatibleDoorSlots(t,u)?[k]:[]));
- const deadline=Date.now()+11000*(__draft?DRAFT_SAFETY*SAFETY_SCALE:1),OFF=Math.max(2,__shiftRules.door.maxConsecutiveDays);
- function shift(w,t,sign){
-  if(t.night)w.n+=sign;
-  if(t.noon)w.m+=sign;
-  if(t.night||t.noon)w.slots[t.num]+=sign;
- }
- function cost(w){
-  let value=10*(filled*w.n-nTotal*w.count)**2+7*(filled*w.m-mTotal*w.count)**2;
-  for(const b of w.slots)if(b>1)value+=6*filled**2*(b-1)**2;
-  return value;
- }
- for(let pass=0;pass<60&&Date.now()<deadline&&bestScore>floor+1e-9;pass++){
-  const a=best.slice(),stats=people.map(()=>({count:0,n:0,m:0,slots:new Int16Array(13),cost:0,days:new Int8Array(days+2*OFF)}));
-  for(const [p,w] of stats.entries())for(const [d,v] of edgeHistory(people[p],days))if(d+OFF>=0&&d+OFF<days+2*OFF)w.days[d+OFF]=v;
-  stats.forEach((w,p)=>{w.nights=nightCounts(people[p],tasks,[]);});
-  const night=(w,t,sign)=>{if(t.night){const n=nightOf(t);w.nights.set(n,(w.nights.get(n)||0)+sign);}};
-  a.forEach((p,j)=>{if(p>=0){stats[p].count++;stats[p].days[dayOf[j]+OFF]++;shift(stats[p],tasks[j],1);night(stats[p],tasks[j],1);}});
-  for(const w of stats)w.cost=cost(w);
-  let value=Math.round(bestScore*den),changed=false;
-  const iterations=Math.max(40000,swaps.length*60);
-  function dayMove(w,from,to){
-   const f=from+OFF,d=to+OFF;
-   if(w.days[d])return Infinity;
-   const next=k=>k!==f&&k>=0&&k<w.days.length&&w.days[k]>0;
-   let left=0,right=0;while(next(d-1-left))left++;while(next(d+1+right))right++;
-   if(left+right+1>__shiftRules.door.maxConsecutiveDays)return Infinity;
-   return Number(d>OFF&&next(d-1))+Number(d<days+OFF-1&&next(d+1))-
-    Number(f>OFF&&w.days[f-1]>0)-Number(f<days+OFF-1&&w.days[f+1]>0);
-  }
-  for(let i=0;i<iterations;i++){
-   let [j,k]=swaps[Math.floor(rand()*swaps.length)];
-   if(crossDays&&rand()<0.53){j=movable[Math.floor(rand()*movable.length)];k=movable[Math.floor(rand()*movable.length)];}
-   const p=a[j],q=a[k],d=dayOf[j],e=dayOf[k];
-   if(p===q||!allowed[p].has(k)||!allowed[q].has(j))continue;
-   if(clashes[k].some(u=>u!==j&&a[u]===p)||clashes[j].some(u=>u!==k&&a[u]===q))continue;
-   const u=stats[p],v=stats[q],tj=tasks[j],tk=tasks[k];
-   if(d!==e&&dayMove(u,d,e)+dayMove(v,e,d)!==0)continue;
-   if(!nightMoveOk(u.nights,tj,tk)||!nightMoveOk(v.nights,tk,tj))continue;
-   if(aggregateOn('door')&&(!aggregateOk('door',people[p],tasks,a.flatMap((x,i)=>i===j?[]:x===p||i===k?[i]:[]))||!aggregateOk('door',people[q],tasks,a.flatMap((x,i)=>i===k?[]:x===q||i===j?[i]:[]))))continue;
-   shift(u,tj,-1);shift(u,tk,1);shift(v,tk,-1);shift(v,tj,1);
-   const cu=cost(u),cv=cost(v),delta=cu+cv-u.cost-v.cost;
-   const temp=(pass%3===0?0.8:0.36)*(1-i/iterations)+0.025;
-   if(delta<=0||rand()<Math.exp(-delta/(den*temp))){
-    a[j]=q;a[k]=p;u.cost=cu;v.cost=cv;value+=delta;
-    night(u,tj,-1);night(u,tk,1);night(v,tk,-1);night(v,tj,1);
-    if(d!==e){u.days[d+OFF]--;u.days[e+OFF]++;v.days[e+OFF]--;v.days[d+OFF]++;}
-    if(value/den<bestScore){
-     bestScore=value/den;best=a.slice();changed=true;
-     if(bestScore<=floor+1e-9)break;
-    }
-   }else{shift(u,tk,-1);shift(u,tj,1);shift(v,tj,-1);shift(v,tk,1);}
-  }
-  if(changed)onBest(best);
- }
- if(__draft&&Date.now()>=deadline)__safetyHit=true;
- return best;
-}
 
 // Publish improving witnesses while the unrestricted search proves its bounds.
 // 精算時同時跑的幾個背景引擎：第 0 個用預設設定，其餘換隨機種子與啟發式搜尋力度，走不同的搜尋路徑
@@ -630,59 +528,6 @@ function officerAssignmentModel(f,{stage,filled,l1,targetL1,choices,groups,categ
  return {lp:lp.text(),fairTerms,read:r=>slotVars.map(list=>list.find(([,v])=>r.Columns?.[v]?.Primal>0.5)?.[0]??-1)};
 }
 // Ignore calendar competition to obtain a lower bound, then place the same duty mix on actual dates.
-function officerPatterns(f,l1,incumbent){
- const {tasks,people,capacity,allowed,goalTotal}=f,F=tasks.length;
- const N=tasks.filter(t=>t.night).length,M=tasks.filter(t=>t.noon).length,E=tasks.filter(t=>t.dur===4).length,H=tasks.reduce((s,t)=>s+t.dur,0);
- const D=(l1+goalTotal-F)/2,S=(l1+F-goalTotal)/2,required=people.reduce((s,p,i)=>s+Math.max(0,p.goal-capacity[i]),0);
- const groups=people.map((w,p)=>{
-  const ds=allowed[p].map(j=>tasks[j]),nk=new Set(ds.filter(t=>t.night).map(t=>t.num)).size;
-  const cat=t=>t.night?1:t.noon?2:t.dur===4?8:4;
-  const caps=Array.from({length:16},(_,mask)=>{
-   const possible=ds.filter(t=>(mask&cat(t))!==0);
-   return officerCapacity(possible.map(t=>t.day),new Set(possible.map(t=>t.num)).size===1?Math.max(__shiftRules.officer.minGapDays,__shiftRules.shared.sameSlotWindowDays+1):__shiftRules.officer.minGapDays);
-  });
-  const options=[];
-  for(let c=Math.max(0,w.goal-D+required-Math.max(0,w.goal-capacity[p]));c<=Math.min(capacity[p],w.goal+S);c++){
-   for(let n=0;n<=Math.min(c,caps[1]);n++)for(let m=0;m<=Math.min(c-n,caps[2]);m++)for(let e=0;e<=Math.min(c-n-m,caps[8]);e++){
-    const day=c-n-m-e;
-    if(day>caps[4])continue;
-    const count=[n,m,day,e];
-    if(caps.some((cap,mask)=>count.reduce((s,v,i)=>s+((mask&(1<<i))?v:0),0)>cap))continue;
-    const hours=6*c-4*n-2*e,low=nk?Math.floor(n/nk):0,rem=nk?n%nk:0;
-    const rep=(nk-rem)*Math.max(0,low-1)**2+rem*low**2+Math.max(0,m-1)**2;
-    const price=50*(F*n-N*c)**2+35*(F*m-M*c)**2+(F*hours-H*c)**2+30*F**2*rep;
-    options.push({c,n,m,e,l:Math.abs(c-w.goal),price});
-   }
-  }
-  return options;
- });
- if(groups.some(g=>!g.length))return null;
- const minima=groups.map(g=>Math.min(...g.map(o=>o.price))),base=minima.reduce((a,b)=>a+b,0),max=Math.round(incumbent*50*F*F);
- const pruned=groups.map((g,p)=>g.filter(o=>base-minima[p]+o.price<=max));
- return {groups:pruned,totals:[F,N,M,E,l1],den:50*F*F};
-}
-function officerMaster(highs,spec){
- const {groups,totals,den}=spec,lp=officerLP(),resources=['c','n','m','e','l'],vars=groups.map((g,p)=>g.map((_,i)=>'a'+p+'_'+i));
- groups.forEach((g,p)=>{
-  lp.rows.push(lp.sum(vars[p])+' = 1');lp.binary.push(...vars[p]);
-  g.forEach((o,i)=>{if(o.price)lp.cost.push((o.price/den)+' '+vars[p][i]);});
- });
- resources.forEach((k,r)=>lp.rows.push(lp.expr(groups.flatMap((g,p)=>g.map((o,i)=>[o[k],vars[p][i]])))+' = '+totals[r]));
- const opt={output_flag:false,mip_abs_gap:0,mip_rel_gap:0};
- const relax=highs.solve(lp.text(true),opt);
- if(relax.Status!=='Optimal')return null;
- const exact=highs.solve(lp.text(),{...opt,time_limit:14});
- if(exact.Status!=='Optimal')return null;
- const chosen=groups.map((g,p)=>g.filter((_,i)=>exact.Columns[vars[p][i]].Primal>.5));
- if(chosen.some(g=>g.length!==1))return null;
- const price=chosen.reduce((s,g)=>s+g[0].price,0);
- if(!Number.isFinite(exact.ObjectiveValue)||Math.abs(exact.ObjectiveValue-price/den)>1e-4)return null;
- if(resources.some((k,i)=>chosen.reduce((s,g)=>s+g[0][k],0)!==totals[i]))throw Error('安官配額下限複核失敗');
- // The LP reduced costs are used only to select a larger feasibility neighborhood.
- const budget=Math.max(0,price/den-relax.ObjectiveValue)+1e-5;
- const near=groups.map((g,p)=>g.filter((o,i)=>chosen[p][0]===o||(relax.Columns[vars[p][i]]?.Dual??0)<=budget));
- return {chosen,near,floor:price/den};
-}
 function officerTimes(f,initial,accept){
  const a=initial.slice(),{allowed,pins,tasks}=f,can=allowed.map(js=>new Set(js));
  const clash=tasks.map((t,j)=>tasks.flatMap((u,k)=>k!==j&&officerConflict(t,u)?[k]:[]));
@@ -957,7 +802,7 @@ function precisionSolve(highs,src,send){
   if(s.slice(0,proven).some((v,i)=>v!==score[i]))throw Error('高優先目標不符');
   if(consider(a))emit('已找到更佳的合法班表');
  }
- let fairFloor=null;
+
  const labels=['缺班','同日額外班次','個人目標偏差','本月連站次數','艱苦哨公平'];
  while(proven<4){
   if(score[0]===0&&(proven===1||proven===2)){
@@ -1025,93 +870,6 @@ function precisionSolve(highs,src,send){
   }
   if(!done&&!ptsTimed)throw Error('勤務負擔點數未能完成證明');
   if(ptsTimed)emit('勤務負擔點數已達時限，接著在點數不變差的前提下改善假日班');else{proven=5;auto();emit('五項目標均已證明最優');}
- }
- if(proven===4&&!src.points){
-  if(score[0]===0&&score[2]===0){
-   const bound=doorFairBound(src);
-   if(bound){
-    fairFloor=bound.value;
-    const atFloor=()=>Math.abs(score[4]-bound.value)<1e-9;
-    if(!atFloor()){
-     searchDoorTimes(src,best,bound.value,a=>{if(consider(a))emit('艱苦哨分配改善，理論下限 '+bound.value.toFixed(2));});
-    }
-    if(!atFloor()&&score[1]===0){
-     emit('按夜哨、午哨與日哨配對，驗證下限 '+bound.value.toFixed(2));
-     const planned=solveZero(highs,{...src,baseline:best},true,{bound,pairs:score[3]});
-     if(planned.assignments&&doorObjectives(src,planned.assignments).slice(0,4).every((n,i)=>n===score[i]))consider(planned.assignments);
-    }
-    if(!atFloor()){
-     const dates=people.map(()=>new Set());
-     best.forEach((p,j)=>dates[p].add(tasks[j].day));
-     const fixed={...src,people:people.map((p,i)=>({...p,allowed:p.allowed.filter(j=>dates[i].has(tasks[j].day))}))};
-     // Reassigning night slot numbers first keeps the workers and day/night totals unchanged.
-     const band=t=>t.night?'night':t.noon?'noon':'day';
-     const bands=people.map(()=>new Set());
-     best.forEach((p,j)=>bands[p].add(tasks[j].day+'/'+band(tasks[j])));
-     const tight={...src,people:people.map((p,i)=>({...p,allowed:p.allowed.filter(j=>
-      bands[i].has(tasks[j].day+'/'+band(tasks[j]))&&(tasks[j].night||best[j]===i))}))};
-     // Free the dates on which a worker can correct a shortfall without re-solving the whole month.
-     const criticalDays=new Set();
-     for(const {key,ranges} of bound.groups)ranges.forEach(({lo,hi,numbers},p)=>{
-      const assigned=best.flatMap((q,j)=>q===p&&tasks[j][key]?[j]:[]);
-      const bins=numbers.map(num=>assigned.filter(j=>tasks[j].num===num).length);
-      if(assigned.length>=lo&&assigned.length<=hi&&(!bins.length||Math.max(...bins)-Math.min(...bins)<=1))return;
-      dates[p].forEach(d=>criticalDays.add(d));
-      for(const j of people[p].allowed)if(tasks[j][key])criticalDays.add(tasks[j].day);
-     });
-     const neighborhood={...src,people:people.map((p,i)=>({...p,allowed:p.allowed.filter(j=>criticalDays.has(tasks[j].day)||best[j]===i)}))};
-     const trials=[[tight,3]];
-     if(criticalDays.size&&criticalDays.size<=12)trials.push([neighborhood,20]);
-     trials.push([fixed,8],[src,15]);
-     for(const [modelSrc,seconds] of trials){
-      emit('驗證艱苦哨理論下限 '+bound.value.toFixed(2));
-      const model=precisionModel(modelSrc,4,score.slice(0,4),{},new Map(),bound);
-      const r=highs.solve(model.lp,{...options,time_limit:seconds});
-      if(r.Status==='Optimal'){
-       const a=model.read(r),s=doorObjectives(src,a);
-       if(s.slice(0,4).some((v,i)=>v!==score[i]))throw Error('艱苦哨候選的高優先目標不符');
-       consider(a);
-       if(atFloor())break;
-      }
-     }
-    }
-    if(atFloor()){proven=5;auto();emit('五項目標均已證明最優');}
-   }
-  }
-  if(proven===4){
-  // At a fixed filled count, enumerating the possible category totals makes each square convex.
-  const F=tasks.length-score[0],nt=tasks.filter(t=>t.night).length,mt=tasks.filter(t=>t.noon).length;
-  let feasibleTotals=false;
-  for(let n=Math.max(0,nt-score[0]);n<=Math.min(nt,F);n++)for(let m=Math.max(0,mt-score[0]);m<=Math.min(mt,F-n);m++){
-   if(F-n-m>tasks.length-nt-mt)continue;
-   const cuts=new Map();
-   for(;;){
-    emit('正在證明艱苦哨公平的最小值'+(fairFloor===null?'':'，理論下限 '+fairFloor.toFixed(2)));
-    const model=precisionModel(src,4,score.slice(0,4),{night:n,noon:m},cuts);
-    draftStage(15);
-    const r=solveDoorModel(highs,model,best,options,publish);
-    if(r.Status==='Infeasible')break;
-    if(r.Status!=='Optimal')throw Error('艱苦哨求解狀態 '+r.Status);
-    const a=model.read(r),s=doorObjectives(src,a);
-    if(s.slice(0,4).some((v,i)=>v!==score[i]))throw Error('高優先目標複核失敗');
-    if(consider(a))emit('已找到艱苦哨分配更平均的班表');
-    let added=false;
-    for(const {p,v,h,total} of model.fairVars){
-     const e=F*Math.round(r.Columns[v].Primal)-total*Math.round(r.Columns['c'+p].Primal);
-     if(!cuts.has(v))cuts.set(v,new Set([0]));
-     if(!cuts.get(v).has(e)){
-      cuts.get(v).add(e);added=true;
-     }
-    }
-    if(!added){
-     if(Math.abs(r.ObjectiveValue/10-s[4])>1e-6)throw Error('艱苦哨分數複核失敗');
-     feasibleTotals=true;break;
-    }
-   }
-  }
-  if(!feasibleTotals)throw Error('無法驗證已知班表的艱苦哨分數');
-  proven=5;auto();
-  }
  }
  if(proven===5||ptsTimed){
   // 第 6 項：假日班公平。只在全部填滿時證明（缺班時假日總數會變動，交由頁面做不影響其他目標的互換）。

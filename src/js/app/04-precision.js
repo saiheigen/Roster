@@ -236,7 +236,7 @@ function proofFor(pool){
 function qualityItems(){
  if(!last||!last.m||`${last.m.month.y}-${pad(last.m.month.m)}`!==activeMonth)return null;
  const items=[],names={door:'大門',officer:'安官'},nice=t=>String(t).replace(' L1','').replace('（已計折抵）','').replace('（人次）','');
- let audit=[];try{audit=independentScheduleAudit(last.m,last.solutions,{});}catch(_){}
+ let audit=[];try{if(!archivedOldRules)audit=independentScheduleAudit(last.m,last.solutions,{});}catch(_){}
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],p=proofFor(pool),n=names[pool],l1=pool==='door'?2:1;
@@ -321,7 +321,7 @@ function renderGapAnalysis(){
  const pools=last&&last.m&&`${last.m.month.y}-${pad(last.m.month.m)}`===activeMonth?['door','officer'].filter(p=>last.solutions[p].missing>0):[];
  if(!pools.length){box.hidden=true;return;}
  const total=pools.reduce((n,p)=>n+last.solutions[p].missing,0);
- box.hidden=false;box.querySelector('summary').textContent='🔍 人力缺口試算：本月缺 '+total+' 班，怎麼補最有效？';
+ box.hidden=false;box.querySelector('summary').textContent='人力缺口試算：本月缺 '+total+' 班，怎麼補最有效？';
  const key=activeMonth+'|'+currentInputSig()+'|'+pools.map(p=>precisionPoolSignature(last.solutions,p)).join('|')+'|'+JSON.stringify(GUARD_SHIFT_RULES);
  const body=box.querySelector('.gap-body');
  const fill=()=>{
@@ -347,7 +347,7 @@ function renderGapAnalysis(){
 function renderQualitySummary(){
  try{renderGapAnalysis();}catch(e){console.warn('gap analysis',e);}
  const items=qualityItems();
- for(const id of ['overviewQuality','resultsQuality']){
+ for(const id of ['overviewQuality']){
   const box=$(id);if(!box)continue;
   if(!items){box.hidden=true;box.replaceChildren();continue;}
   const level=items.some(i=>i[0]==='bad')?'bad':items.some(i=>i[0]==='warn')?'warn':'ok';
@@ -376,17 +376,26 @@ function renderRuleSettings(){
  const form=$('ruleSettingsForm');if(!form)return;
  const live={shift:GUARD_SHIFT_RULES,fairness:GUARD_FAIRNESS};form.replaceChildren();
  let group='';const groupName=p=>p.startsWith('shift.door')?'大門衛哨':p.startsWith('shift.officer')?'安全士官':p.startsWith('shift.shared')?'共同規則':/^fairness\.(burdenMode|holidayBonus|holidayWeight|points)/.test(p)?'勤務負擔點數（班數最公平的前提下，再平衡每人點數；跨月累計）':'每人每月上限（軟上限：人力不足時才會超過，並在班表頁列出）';
- GUARD_RULE_FIELDS.forEach(([path,label,unit,lo,hi,step,nullable],n)=>{
-  if(groupName(path)!==group){group=groupName(path);const h=document.createElement('div');h.className='rule-group';h.textContent=group;form.appendChild(h);}
+ // 常用的幾項放最上面，其餘收在「進階」
+ const COMMON=['shift.door.restHours','shift.door.maxConsecutiveDays','shift.door.weekMaxShifts','shift.officer.restHours','shift.officer.maxConsecutiveDays','shift.officer.weekMaxShifts','shift.shared.maxConsecutiveNights','shift.shared.sameSlotMonthMax'];
+ const common=document.createElement('div');common.className='rule-common';
+ {const h=document.createElement('div');h.className='rule-group';h.textContent='常用';common.appendChild(h);}
+ const adv=document.createElement('details');adv.className='rule-advanced';{const sm=document.createElement('summary');sm.textContent='進階：其他班與班規則、勤務負擔點數、每人上限、疲勞值';adv.appendChild(sm);}
+ const advBody=document.createElement('div');advBody.className='rule-body';adv.appendChild(advBody);form.append(common,adv);
+ const order=[...GUARD_RULE_FIELDS.map((f,n)=>[f,n]).filter(([f])=>COMMON.includes(f[0])).sort((x,y)=>COMMON.indexOf(x[0][0])-COMMON.indexOf(y[0][0])),...GUARD_RULE_FIELDS.map((f,n)=>[f,n]).filter(([f])=>!COMMON.includes(f[0]))];
+ order.forEach(([[path,label,unit,lo,hi,step,nullable],n])=>{
+  const host=COMMON.includes(path)?common:advBody;
+  if(host===advBody&&groupName(path)!==group){group=groupName(path);const h=document.createElement('div');h.className='rule-group';h.textContent=group;advBody.appendChild(h);}
+  const label2=COMMON.includes(path)&&!/大門|安官/.test(label)&&path.startsWith('shift.door')?'大門'+label:COMMON.includes(path)&&path.startsWith('shift.officer')&&!/安官/.test(label)?'安官'+label:label;
   const [o,k]=guardRulePath(live,path),[d]=guardRulePath(GUARD_RULE_DEFAULTS,path);
   const box=document.createElement('div');box.className='field'+(o[k]!==d[k]?' changed':'');
-  const id='ruleField'+n,lab=document.createElement('label');lab.htmlFor=id;lab.textContent=label;
+  const id='ruleField'+n,lab=document.createElement('label');lab.htmlFor=id;lab.textContent=label2;
   const row=document.createElement('div');row.className='rule-input';
   const input=document.createElement('input');input.type='number';input.id=id;input.min=String(lo);input.max=String(hi);input.step=String(step);input.dataset.path=path;
   input.value=o[k]==null?'':String(o[k]);if(nullable)input.placeholder='依倍數';
   const u=document.createElement('span');u.textContent=unit;
   const hint=document.createElement('small');hint.textContent='預設 '+(d[k]==null?'依倍數':d[k]);
-  row.append(input,u);box.append(lab,row,hint);form.appendChild(box);
+  row.append(input,u);box.append(lab,row,hint);host.appendChild(box);
   input.addEventListener('change',saveRuleSettingsFromForm);
  });
  const locked=isLocked();form.querySelectorAll('input').forEach(x=>x.disabled=locked);$('ruleSettingsReset').disabled=locked;

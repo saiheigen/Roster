@@ -95,9 +95,10 @@ function forcedPartners(p,t,own,forced=forcedShifts){
  for(const k of [...set].reverse()){set.delete(k);if(bad(set))set.add(k);}
  return [...set];
 }
-// 封存月份若是在加入「夜哨連續晚數」規則前排的，檢視時不套用這條（不影響之後的排班）
-let legacyNightRules=false;
-function nightRuleLimit(){return legacyNightRules?0:(GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0);}
+// 規則版本：1.0 起為 100。已封存的舊版月份依當時規則封存，只供檢視，不以新版規則重新判定（archivedOldRules）。
+const RULES_VERSION=100;
+let archivedOldRules=false;
+function nightRuleLimit(){return GUARD_SHIFT_RULES.shared.maxConsecutiveNights||0;}
 // 疲勞值（顯示用）：此人本月每個站班日的疲勞值；回傳最高的那天 {value,day} 與每天的值 byDay（點數）
 function fatigueProfile(pool,list){
  const load=new Map(),days=new Set();

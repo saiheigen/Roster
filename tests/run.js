@@ -214,10 +214,10 @@ async function suiteSettingsPage() {
   if (!(await page.$('#ruleSettingsForm'))) { await page.close(); return; }
   await K.loadDemo(page);
   await page.evaluate(() => {
-    document.querySelector('[data-step=setup]').click(); document.getElementById('ruleSettingsPanel').open = true;
+    document.querySelector('[data-step=settings]').click(); document.getElementById('ruleSettingsPanel').open = true;
     const i = document.querySelector('#ruleSettingsForm input[data-path="shift.door.restHours"]');
     i.value = '8'; i.dispatchEvent(new Event('change', { bubbles: true }));
-    document.querySelector('[data-step=home]').click();
+    document.querySelector('[data-step=results]').click();
   });
   await page.waitForTimeout(500);
   await K.schedule(page);
