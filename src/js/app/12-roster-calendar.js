@@ -507,8 +507,12 @@ async function quickSchedule(full=false){
   $('quickMessage').textContent='資料改過了：先找出改動最少的修法，請核對下方異動再按「確認套用」。要整月重排，請到「進階工具」按「保留固定班次整月重排」。';$('quickMessage').classList.add('active');
   return minimalPreview();
  }
- const before=last;await runSchedule(m);
- if(autoPrecisionOn()&&last&&last!==before&&loadedSig===currentInputSig()&&!isLocked()&&!['door','officer'].every(p=>{const q=proofFor(p);return q&&q.proven>=q.total;}))
+ // 資料沒有變動、班表也通過巡檢：沿用目前班表（同樣的資料按幾次都得到同一份班表），只在還沒證明完時接著精算
+ const same=!full&&last&&loadedSig===currentInputSig()&&!item?.needsRuleRepair&&!['door','officer'].some(p=>forcedCount(last.solutions[p]))&&!(last.auditIssues||[]).length;
+ const before=last;
+ if(same){setStatus('資料沒有變動，沿用目前的班表。要整月重排請到「進階工具」。');showStep('results');}
+ else await runSchedule(m);
+ if(autoPrecisionOn()&&last&&(last!==before||same)&&loadedSig===currentInputSig()&&!isLocked()&&!['door','officer'].every(p=>{const q=proofFor(p);return q&&q.proven>=q.total;}))
   await $('precisionAll').onclick();
 }
 

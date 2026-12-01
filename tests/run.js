@@ -78,7 +78,13 @@ async function suiteDemo() {
   await K.schedule(page);
   const d2 = await K.dumpSchedule(page);
   const same = JSON.stringify(d1.door.tasks) === JSON.stringify(d2.door.tasks) && JSON.stringify(d1.officer.tasks) === JSON.stringify(d2.officer.tasks);
-  record('同樣資料重排結果相同', same);
+  record('同樣資料再按排班：沿用同一份班表', same);
+  // 清除本月班表後從頭再排：演算法本身也要得到同一份班表
+  await page.evaluate(() => { document.getElementById('clearMonthSchedule').click(); document.getElementById('confirmClearMonth').click(); });
+  await page.waitForTimeout(800);
+  await K.schedule(page);
+  const d3 = await K.dumpSchedule(page);
+  record('清除後從頭重排結果相同', d3 && JSON.stringify(d1.door.tasks) === JSON.stringify(d3.door.tasks) && JSON.stringify(d1.officer.tasks) === JSON.stringify(d3.officer.tasks));
   // 驗算器自我檢查：故意塞入違規，確認抓得到（避免驗算器永遠回報 0）
   {
     const bad = JSON.parse(JSON.stringify(d1));

@@ -4544,12 +4544,12 @@ function pointsPolish(base,pool,src,pins,objectives){
 // 第 7、8 項（排在所有已證明目標之後）：疲勞值與時段分散的精修。
 // 兩人互換班次：前面每一項目標都不能變差（依完整規則判定合法）；再比「每人本月最高疲勞值」由高到低排序後的序列
 // （先讓最累的人變輕，再看第二累的…），相同時再比時段分散（同一時段重複、兩班間隔不到 72 小時都扣分）。
-// 用固定亂數種子與固定次數，同樣的資料一定得到同樣的結果。
-async function spreadPolish(base,pool,src,objectives,{tries=120000,check=()=>{}}={}){
+// 依固定順序逐一嘗試所有兩兩互換，反覆到整輪都沒有改善為止：同樣的資料一定得到同樣的結果，對結果再跑一次也不會再變動。
+async function spreadPolish(base,pool,src,objectives,{passes=30,check=()=>{}}={}){
  const staff=base.m.staff[pool],mt=base.m.tasks[pool],sol=base.solutions[pool],index=new Map(staff.map((p,i)=>[p.id,i]));
  const a=mt.map(t=>{const w=sol.res.get(t.key);return w?index.get(w.id):-1;});
  const fixed=new Set(src.pins.map(x=>x[0]));mt.forEach((t,j)=>{if(forcedHeld(sol,t.key))fixed.add(j);});
- const own=staff.map(p=>new Set());a.forEach((p,j)=>{if(p>=0)own[p].add(j);});
+ const own=staff.map(()=>new Set());a.forEach((p,j)=>{if(p>=0)own[p].add(j);});
  const listOf=(p,set)=>[...staff[p].history,...[...set].map(j=>mt[j])];
  const fat=(p,set)=>Math.round(fatigueProfile(pool,listOf(p,set)).value*200);
  const spread=(p,set)=>{
@@ -4563,28 +4563,31 @@ async function spreadPolish(base,pool,src,objectives,{tries=120000,check=()=>{}}
  const desc=arr=>arr.slice().sort((x,y)=>y-x);
  const cmp=(x,y)=>{for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;};
  const before={max:Math.max(0,...F)/200,spread:SP.reduce((x,y)=>x+y,0)};
- let ref=objectives(src,a),order=desc(F),total=before.spread,changed=false;
+ let ref=objectives(src,a),order=desc(F),total=before.spread,changed=false,steps=0;
  const movable=a.map((p,j)=>p>=0&&!fixed.has(j)?j:-1).filter(j=>j>=0);
- if(movable.length<2)return {changed:false,before,after:before,assignments:a};
  const legal=(p,drop,add)=>{const person=staff[p],list=[...person.history,...[...own[p]].filter(k=>k!==drop).map(k=>mt[k])];
   return !staticReason(person,mt[add])&&!conflict(person,mt[add],new Map([[person.key,list]]));};
- const rnd=seeded(9173+mt.length*31+staff.length);
- for(let i=0;i<tries;i++){
-  if(i%4000===0){await new Promise(r=>setTimeout(r,0));check();}
-  const j=movable[Math.floor(rnd()*movable.length)],k=movable[Math.floor(rnd()*movable.length)],p=a[j],q=a[k];
-  if(p===q)continue;
-  const P=new Set(own[p]);P.delete(j);P.add(k);const Q=new Set(own[q]);Q.delete(k);Q.add(j);
-  const fp=fat(p,P),fq=fat(q,Q),nF=F.slice();nF[p]=fp;nF[q]=fq;
-  const nOrder=desc(nF),c=cmp(nOrder,order);
-  let sp=0,sq=0;
-  if(c>0)continue;
-  if(c===0){sp=spread(p,P);sq=spread(q,Q);if(sp+sq>=SP[p]+SP[q]-1e-9)continue;}
-  if(!legal(p,j,k)||!legal(q,k,j))continue;
-  a[j]=q;a[k]=p;
-  const v=objectives(src,a);
-  if(v.some((x,n)=>x>ref[n]+1e-9*Math.max(1,Math.abs(ref[n])))){a[j]=p;a[k]=q;continue;}
-  if(c!==0){sp=spread(p,P);sq=spread(q,Q);}
-  own[p]=P;own[q]=Q;F[p]=fp;F[q]=fq;total+=sp+sq-SP[p]-SP[q];SP[p]=sp;SP[q]=sq;order=nOrder;ref=v;changed=true;
+ for(let pass=0;pass<passes;pass++){
+  let moved=false;
+  for(let x=0;x<movable.length;x++){
+   if(++steps%40===0){await new Promise(r=>setTimeout(r,0));check();}
+   for(let y=x+1;y<movable.length;y++){
+    const j=movable[x],k=movable[y],p=a[j],q=a[k];
+    if(p===q)continue;
+    const P=new Set(own[p]);P.delete(j);P.add(k);const Q=new Set(own[q]);Q.delete(k);Q.add(j);
+    const fp=fat(p,P),fq=fat(q,Q),nF=F.slice();nF[p]=fp;nF[q]=fq;
+    const nOrder=desc(nF),c=cmp(nOrder,order);
+    if(c>0)continue;
+    let sp=spread(p,P),sq=spread(q,Q);
+    if(c===0&&sp+sq>=SP[p]+SP[q]-1e-9)continue;
+    if(!legal(p,j,k)||!legal(q,k,j))continue;
+    a[j]=q;a[k]=p;
+    const v=objectives(src,a);
+    if(v.some((n,i)=>n>ref[i]+1e-9*Math.max(1,Math.abs(ref[i])))){a[j]=p;a[k]=q;continue;}
+    own[p]=P;own[q]=Q;F[p]=fp;F[q]=fq;total+=sp+sq-SP[p]-SP[q];SP[p]=sp;SP[q]=sq;order=nOrder;ref=v;changed=true;moved=true;
+   }
+  }
+  if(!moved)break;
  }
  return {changed,before,after:{max:Math.max(0,...F)/200,spread:total},assignments:a};
 }
@@ -4934,7 +4937,7 @@ async function runPrecision(pool,draft=null,group=null){
   // 第 7、8 項：疲勞值與時段分散精修（前面各項不變差）
   let spreadNote='';
   try{
-   const sp=await spreadPolish(base,pool,src,objectives,{tries:draft?60000:240000,check});
+   const sp=await spreadPolish(base,pool,src,objectives,{check});
    if(sp.changed){
     check();
     const previous=base.solutions,ids=compactAssignments(previous);
@@ -7657,8 +7660,12 @@ async function quickSchedule(full=false){
   $('quickMessage').textContent='資料改過了：先找出改動最少的修法，請核對下方異動再按「確認套用」。要整月重排，請到「進階工具」按「保留固定班次整月重排」。';$('quickMessage').classList.add('active');
   return minimalPreview();
  }
- const before=last;await runSchedule(m);
- if(autoPrecisionOn()&&last&&last!==before&&loadedSig===currentInputSig()&&!isLocked()&&!['door','officer'].every(p=>{const q=proofFor(p);return q&&q.proven>=q.total;}))
+ // 資料沒有變動、班表也通過巡檢：沿用目前班表（同樣的資料按幾次都得到同一份班表），只在還沒證明完時接著精算
+ const same=!full&&last&&loadedSig===currentInputSig()&&!item?.needsRuleRepair&&!['door','officer'].some(p=>forcedCount(last.solutions[p]))&&!(last.auditIssues||[]).length;
+ const before=last;
+ if(same){setStatus('資料沒有變動，沿用目前的班表。要整月重排請到「進階工具」。');showStep('results');}
+ else await runSchedule(m);
+ if(autoPrecisionOn()&&last&&(last!==before||same)&&loadedSig===currentInputSig()&&!isLocked()&&!['door','officer'].every(p=>{const q=proofFor(p);return q&&q.proven>=q.total;}))
   await $('precisionAll').onclick();
 }
 
