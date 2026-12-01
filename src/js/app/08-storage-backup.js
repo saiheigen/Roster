@@ -287,25 +287,19 @@ function emptySolution(m,pool,saved){
  return {tasks,res,options,goals,targets,missing:0,issues:[],stats:[]};
 }
 function restoreMonthResult(strict=false){
- loadMonthSettings();last=null;legacyNightRules=false;setEveningLegacy(false);$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
+ loadMonthSettings();last=null;legacyNightRules=false;$('results').classList.add('hidden');$('noResults').classList.remove('hidden');
  const item=appStore.months[activeMonth];pinnedShifts={...(item?.pins||{})};forcedShifts={...(item?.forced||{})};
  if(!item?.schedule){loadedSig='';refreshDashboard();return;}
- try{let m=build();if(m.errors.length)throw Error(m.errors.slice(0,2).join('、'));
-  const hydrate=model=>{const s={door:emptySolution(model,'door',item.schedule.door),officer:emptySolution(model,'officer',item.schedule.officer)};recountSolution(s.door,'door',model);recountSolution(s.officer,'officer',model);return s;};
-  let solutions=hydrate(m);
+ try{const m=build();if(m.errors.length)throw Error(m.errors.slice(0,2).join('、'));
+  const solutions={door:emptySolution(m,'door',item.schedule.door),officer:emptySolution(m,'officer',item.schedule.officer)};
+  recountSolution(solutions.door,'door',m);recountSolution(solutions.officer,'officer',m);
   let scheduleRules=item.scheduleRules;
   if(item.inputSig===currentInputSig()){
-   try{verifyOptimization(m,solutions,pinnedShifts);scheduleRules=10;}
+   try{verifyOptimization(m,solutions,pinnedShifts);scheduleRules=9;}
    catch(e){
-    // 已封存的舊班表照當時的規則檢視（只供查閱，不能再修改）：
-    //   v10.18 以前（scheduleRules<10）把第 1 班 22–24 當成當天晚上；加入夜哨連續晚數前（<9）不套用那條規則
+    // 已封存、而且是加入夜哨連續晚數規則前排的班表：不套用這條規則檢視（只供查閱，不能再修改）
     let legacy=false;
-    if(item.locked&&(scheduleRules||0)<10){
-     setEveningLegacy(true);legacyNightRules=(scheduleRules||0)<9;
-     const m2=build(),s2=hydrate(m2);
-     try{verifyOptimization(m2,s2,pinnedShifts);legacy=true;m=m2;solutions=s2;}catch(_){setEveningLegacy(false);legacyNightRules=false;}
-     if(!legacy&&(scheduleRules||0)<9){legacyNightRules=true;try{verifyOptimization(m,solutions,pinnedShifts);legacy=true;}catch(_){legacyNightRules=false;}}
-    }
+    if(item.locked&&(scheduleRules||0)<9){legacyNightRules=true;try{verifyOptimization(m,solutions,pinnedShifts);legacy=true;}catch(_){legacyNightRules=false;}}
     if(legacy){recountSolution(solutions.door,'door',m);recountSolution(solutions.officer,'officer',m);}
     else if(scheduleRules>=8||independentScheduleAudit(m,solutions,pinnedShifts,scheduleRules!==7,true).length){
      if(item.locked)throw e;

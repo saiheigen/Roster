@@ -6,15 +6,14 @@ function eventRuleReason(e,t,p){
   if(d<lo||d>hi)continue;
   if(rule.weekend&&!['六','日'].includes(weekday(d)))continue;
   if(rule.slots==='night'&&!night(t))continue;
-  const cs=clockStart(t);   // 禁排時段、限排、清晨都以時鐘時刻判斷
-  if(rule.hours&&!(cs<rule.hours[1]&&cs+t.dur>rule.hours[0]))continue;
+  if(rule.hours&&!(t.start<rule.hours[1]&&t.start+t.dur>rule.hours[0]))continue;
   if(rule.only){
    const wd='日一二三四五六'.indexOf(weekday(d));
-   if(e.days.includes(wd)&&cs>=e.hours[0]&&cs+t.dur<=e.hours[1])continue;
+   if(e.days.includes(wd)&&t.start>=e.hours[0]&&t.start+t.dur<=e.hours[1])continue;
    return '限排：只排週'+e.days.map(i=>'日一二三四五六'[i]).join('、')+' '+pad(e.hours[0])+'–'+pad(e.hours[1]);
   }
   if(rule.slots==='noon'&&!noon(t))continue;
-  if(rule.slots==='early'&&!(cs<(t.pool==='door'?8:6)))continue;
+  if(rule.slots==='early'&&!(t.start<(t.pool==='door'?8:6)))continue;
   return rule.why;
  }
  return '';
@@ -49,7 +48,7 @@ function conflict(p,t,occupied){const own=occupied.get(p.key)||[];let sameDay=0,
    if(!(a.end+D.restHours<=t.start||t.end+D.restHours<=a.start))return '大門同日勤務間隔不足'+guardNumeral(D.restHours)+'小時';
   }
  }
- // 夜哨連續晚數：每一晚＝前一天 22 時到當天 06 時；第 1 班（-2～0）與 00–06 都屬於前一晚
+ // 夜哨連續晚數：22–24 算當晚、00–06 算前一晚（例：1 日 02–04、1 日 22–24、3 日 00–02 是連續三晚）
  const KN=nightRuleLimit();
  if(KN&&night(t)){
   const nightNo=u=>u.start>=22?u.day:u.day-1,mine=new Set(own.filter(night).map(nightNo)),n=nightNo(t);

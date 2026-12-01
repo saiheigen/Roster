@@ -56,7 +56,6 @@ function toggleArchive(){
   if(!unlockArmed){unlockArmed=true;refreshArchivePanel();if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=setTimeout(()=>{unlockArmed=false;refreshArchivePanel();},8000);return;}
   unlockArmed=false;if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=null;
   item.locked=false;delete item.lockedAt;delete item.compensationOut;delete item.burden;appStore.months[activeMonth]=item;
-  if(legacyEveningSlots){saveAutoNow();restoreMonthResult();setStatus('已解除本月封存。這份班表是舊版時間算法排的（第 1 班 22–24 當成當天晚上），請重新排班或預覽修復。');return;}
   if(legacyNightRules){legacyNightRules=false;for(const pool of ['door','officer'])recountSolution(last.solutions[pool],pool);recalcAudit();}
   saveAutoNow();render();setStatus('已解除本月封存；後續修改會讓依賴本月的下月班表需要重新驗證。');return;
  }

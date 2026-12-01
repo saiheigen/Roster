@@ -17,14 +17,13 @@ function eventBlocks(rules, e, t, pool) {
     if (t.day < lo || t.day > hi) continue;
     if (rule.weekend && ![0, 6].includes(weekday(t.day))) continue;
     if (rule.slots === 'night' && !isNight(t)) continue;
-    const clk = t.start < 0 ? t.start + 24 : t.start;  // 第 1 班 22–24 記成 -2～0（前一天晚上），禁排時段以時鐘判斷
-    if (rule.hours && (clk >= rule.hours[1] || clk + t.dur <= rule.hours[0])) continue;  // 與禁排時段沒有重疊就可排
+    if (rule.hours && (t.start >= rule.hours[1] || t.start + t.dur <= rule.hours[0])) continue;  // 與禁排時段沒有重疊就可排
     if (rule.only) {  // 限排：白名單
-      const fits = e.days.some(x => x === weekday(t.day)) && !(clk < e.hours[0]) && !(clk + t.dur > e.hours[1]);
+      const fits = e.days.some(x => x === weekday(t.day)) && !(t.start < e.hours[0]) && !(t.start + t.dur > e.hours[1]);
       if (fits) continue;
     }
     if (rule.slots === 'noon' && !isNoon(t)) continue;
-    if (rule.slots === 'early' && clk >= (pool === 'door' ? 8 : 6)) continue;
+    if (rule.slots === 'early' && t.start >= (pool === 'door' ? 8 : 6)) continue;
     return true;
   }
   return false;

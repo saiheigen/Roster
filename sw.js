@@ -6,7 +6,7 @@
 // - 每次發布前 GitHub 會先跑自動測試，沒通過不會發布。
 // - 已經開著的頁面不會被強制重新載入；新版本裝好後畫面下方顯示「網站已更新」，按「重新整理」才換。
 // - build.js 每次產生 index.html 都會更新下面的 VERSION，瀏覽器據此發現新版本。
-const VERSION = '0a9c13b151a79d31'; // build.js 自動填入，請勿手改
+const VERSION = '3e7bd29515c7a627'; // build.js 自動填入，請勿手改
 const CACHE = 'roster-' + VERSION;
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

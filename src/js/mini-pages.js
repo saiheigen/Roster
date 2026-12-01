@@ -33,8 +33,6 @@
    .sort((a,b)=>a.d-b.d||a.start-b.start);
  }
  // 台灣沒有日光節約，固定 UTC+8；直接寫成 UTC 時間，任何行事曆都不會換算錯
- // 第 1 班 22–24 實際是前一天晚上：回傳「M/D」
- function eveOf(y,m,d){const x=new Date(Date.UTC(y,m-1,d-1));return (x.getUTCMonth()+1)+'/'+x.getUTCDate();}
  function utcStamp(y,m,d,hour){
   const t=new Date(Date.UTC(y,m-1,d,hour-8,0,0));
   return t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())+'T'+pad(t.getUTCHours())+pad(t.getUTCMinutes())+'00Z';
@@ -52,8 +50,7 @@
   const label=poolName(data.k),rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//saiheigen//Roster//ZH-TW','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsText((data.n||'')+' '+data.m+' '+label)];
   for(const t of shiftsOf(data)){
    rows.push('BEGIN:VEVENT','UID:'+data.m+'-'+data.k+'-'+t.date+'-'+t.num+'-'+encode(data.n||'').slice(0,16)+'@roster',
-    // 第 1 班 22–24 是前一天晚上（例：12/08 第 1 班＝12/07 22:00–24:00）
-    'DTSTAMP:'+stamp,'DTSTART:'+utcStamp(t.y,t.m,t.d,t.start>=22?t.start-24:t.start),'DTEND:'+utcStamp(t.y,t.m,t.d,(t.start>=22?t.start-24:t.start)+t.dur),
+    'DTSTAMP:'+stamp,'DTSTART:'+utcStamp(t.y,t.m,t.d,t.start),'DTEND:'+utcStamp(t.y,t.m,t.d,t.start+t.dur),
     'SUMMARY:'+icsText(label+' 第'+t.num+'班'),
     'DESCRIPTION:'+icsText((data.r?data.r+' ':'')+(data.n||'')+'｜'+pad(t.start)+':00–'+pad((t.start+t.dur)%24)+':00'+(t.holiday?'（假日）':'')+'\n依 '+(data.c||'')+' 產生的班表（'+(data.st==='a'?'已封存':'草稿')+'），異動以最新公告為準。'),
     'TRANSP:OPAQUE');
@@ -95,7 +92,7 @@
   for(const t of shifts){
    const li=el('li','mini-shift'+(t.start>=22||t.start<6?' is-night':''));
    const wd=WEEK[new Date(Date.UTC(t.y,t.m-1,t.d)).getUTCDay()];
-   li.append(el('span','mini-date',pad(t.m)+'/'+pad(t.d)+'（'+wd+'）'),el('b','mini-time',pad(t.start)+'–'+pad((t.start+t.dur)%24||24)),el('small','','第 '+t.num+' 班'+(t.start>=22?'・'+eveOf(t.y,t.m,t.d)+' 晚上':'')+(t.holiday?'・假日':'')));
+   li.append(el('span','mini-date',pad(t.m)+'/'+pad(t.d)+'（'+wd+'）'),el('b','mini-time',pad(t.start)+'–'+pad((t.start+t.dur)%24||24)),el('small','','第 '+t.num+' 班'+(t.holiday?'・假日':'')));
    list.append(li);
   }
   if(!shifts.length)list.append(el('li','mini-empty','本月沒有排到班。'));
@@ -213,7 +210,7 @@
       const ol=el('ol','mini-shifts');
       for(const r of rows){const [start,dur,num]=r.slot,li=el('li','mini-shift'+(start>=22||start<6?' is-night':''));
        const who=r.who>=0?R.p[r.who]:null;
-       li.append(el('b','mini-time',pad(start)+'–'+pad((start+dur)%24||24)),el('span','mini-date',who?(who[1]?who[1]+' ':'')+who[0]:'缺班'),el('small','','第 '+num+' 班'+(start>=22?'・前一晚':'')));ol.append(li);}
+       li.append(el('b','mini-time',pad(start)+'–'+pad((start+dur)%24||24)),el('span','mini-date',who?(who[1]?who[1]+' ':'')+who[0]:'缺班'),el('small','','第 '+num+' 班'));ol.append(li);}
       if(!rows.length)ol.append(el('li','mini-empty','當天沒有班。'));
       out.append(ol);
      }

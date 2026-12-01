@@ -54,7 +54,7 @@ function refreshPersonOptions(){
  $('personPickerHint').textContent=query?`符合搜尋 ${filtered.length} 人。請再點選正確姓名。`:`共 ${filtered.length} 人，依階級分組；輸入姓名可快速篩選。`;
 }
 function slotPicker(){const pool=$('historyPool').value==='大門'?'door':'officer';let current=$('historySlot').value;
- $('historySlot').innerHTML=slots[pool].map(t=>`<option value="${t.num}">第 ${t.num} 班｜${pad(clockStart(t))}–${pad(clockStart(t)+t.end-t.start)}</option>`).join('');
+ $('historySlot').innerHTML=slots[pool].map(t=>`<option value="${t.num}">第 ${t.num} 班｜${pad(t.start)}–${pad(t.end)}</option>`).join('');
  if([...$('historySlot').options].some(o=>o.value===current))$('historySlot').value=current;
 }
 function renderRecordEditor(){

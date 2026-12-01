@@ -217,7 +217,7 @@ function rosterLinkData(){
  for(const pool of ['door','officer']){
   const sol=last.solutions[pool],slots=[],slotIndex=new Map(),d=Array(days).fill(0);let x='',a='',ordered=true;
   for(const task of sol.tasks.slice().sort((p,q)=>p.day-q.day||p.num-q.num)){
-   const st=clockStart(task),key=st+'|'+task.dur+'|'+task.num;if(!slotIndex.has(key)){slotIndex.set(key,slots.length);slots.push([st,task.dur,task.num]);}
+   const key=task.start+'|'+task.dur+'|'+task.num;if(!slotIndex.has(key)){slotIndex.set(key,slots.length);slots.push([task.start,task.dur,task.num]);}
    const day=dom(task),si=slotIndex.get(key);if(si>=64)throw Error('時段過多，無法放進連結');
    if(si!==d[day-1])ordered=false;d[day-1]++;x+=B64[si];
    const who=sol.res.get(task.key),v=who?index.get(who.key):4095;a+=B64[v>>6]+B64[v&63];
@@ -292,7 +292,7 @@ function downloadReadonly(){
  }catch(e){$('shareStatus').textContent='⚠ '+e.message;}
 }
 function readonlyPlainText(){
- const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.18','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
+ const p=readonlyPayload(),rows=[`${p.month} 勤務班表｜${p.status==='archived'?'已封存（非核定）':'草稿（未封存）'}`,'對照碼：'+(p.reference||'未標記')+' ｜ 工作台 v10.19','此為產生時的快照，非正式核定；離線檔不會自動同步新版。'];
  for(const pool of ['door','officer']){
   rows.push('',`【${pool==='door'?'大門衛哨':'安全士官'}】`);
   let prev='';for(const r of p[pool]){
@@ -303,13 +303,13 @@ function readonlyPlainText(){
  rows.push('','※ 僅限核准的環境內閱覽，資料異動後請重新產生。');return rows.join('\n');
 }
 // ---- 個人班表 ----
-function shiftClock(t){const h=x=>String(x).padStart(2,'0'),s=clockStart(t);return h(s)+'–'+h(s+t.dur);}
+function shiftClock(t){const h=x=>String(x).padStart(2,'0');return h(t.start)+'–'+h(t.end);}
 function personShifts(pool,staff){const sol=last.solutions[pool];return sol.tasks.filter(t=>sol.res.get(t.key)?.key===staff.key).sort((a,b)=>a.day-b.day||a.start-b.start);}
 // 個人班表連結：資料（姓名與班次）放在連結 # 後面，打開後可一鍵加入手機行事曆（見 src/js/mini-pages.js）
 function personalLinkFor(pool,staff){
  const own=personShifts(pool,staff);
  return RosterMini.personalLink({m:activeMonth,n:staff.name||staff.id,r:staff.rank||'',k:pool,st:isLocked()?'a':'d',ref:scheduleReferenceCode(),c:localToday(),
-  s:own.map(t=>[Number(dateText(t.day).slice(8,10)),clockStart(t),t.dur,t.num,t.holiday?1:0]),
+  s:own.map(t=>[Number(dateText(t.day).slice(8,10)),t.start,t.dur,t.num,t.holiday?1:0]),
   ...(shareEventsOn()?{e:monthEventsOf(staff).map(([k,a,b])=>[ROSTER_EVENT_LABELS[k],a,b])}:{})});
 }
 function personShiftText(pool,staff,format='block',links=false){

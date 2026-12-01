@@ -156,7 +156,7 @@ function optimizeDailyPool(m,pool,sol,pins={},maxMoves=70,maxChecks=26000){
 }
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function fmt(t){const s=clockStart(t);return `${pad(s)}:00–${pad(s+t.dur)}:00`;}
+function fmt(t){return `${pad(t.start)}:00–${pad(t.end)}:00`;}
 
 // v6.2: bounded, constraint-propagating exact search over a *small* neighborhood.
 // Distinct from the heuristic chain repair below: within its selected neighborhood,
@@ -428,19 +428,15 @@ function runRuleSelfTests(){
  c('大門兩日 3＋1 禁排',blocked(d+1,8,[t(d,2),t(d,6),t(d,10)]));
  c('大門兩日 2＋1 可排',!blocked(d+1,7,[t(d,2),t(d,6)]));
  c('大門同一天雙班只算一日',!blocked(d+1,6,[t(d,3),t(d,10)]));
- // 第 1 班 22–24 是前一天晚上：d 日 20–22 接 d+1 日第 1 班＝連站；d 日第 1 班接 d+1 日 00–02 隔了 24 小時
- c('大門跨日休息最少六小時（第 1 班算前一晚）',blocked(d+1,1,[t(d,12)])&&blocked(d+1,2,[t(d,11)])&&!blocked(d+1,1,[t(d,9)])&&!blocked(d+1,2,[t(d,1)]));
- c('大門同一天第 1 班接 00–02 是連站',blocked(d,2,[t(d,1)]));
+ c('大門跨日休息最少六小時',blocked(d+1,2,[t(d,1)])&&!blocked(d+1,5,[t(d,1)]));
  {const OR=GUARD_SHIFT_RULES.officer,ob=(day,num,other)=>!!conflict(q,t(day,num,'officer'),new Map([[q.key,other]]));
   if(OR.minGapDays>=2)c('安官站一歇一',ob(d+1,2,[t(d,4,'officer')]));
   else{
    const cyc=k=>[5,6,7][((k%3)+3)%3],K=OR.maxConsecutiveDays,prevDays=Array.from({length:K},(_,i)=>t(d-K+i,cyc(i),'officer'));
    c('安官可連站兩天',K<2||!ob(d+1,6,[t(d,5,'officer')]));
    c('安官不可連續'+guardNumeral(K+1)+'天',ob(d,cyc(K),prevDays));
-   // 第 1 班 22–24 是前一天晚上：d 日 18–22 接 d+1 日第 1 班＝連站；d 日 06–12 接 d+1 日第 1 班隔 10 小時
-   c('安官跨日休息'+guardNumeral(OR.restHours)+'小時（18–22 接隔天第 1 班禁排）',OR.restHours<=0||ob(d+1,1,[t(d,7,'officer')]));
-   c('安官第 1 班接隔天 00–02 隔 24 小時可排',OR.restHours>24||!ob(d+1,2,[t(d,1,'officer')]));
-   c('安官 06–12 接隔天第 1 班隔 10 小時可排',OR.restHours>10||!ob(d+1,1,[t(d,5,'officer')]));
+   c('安官跨日休息'+guardNumeral(OR.restHours)+'小時（22–24 接隔天 00–02 禁排）',OR.restHours<=0||ob(d+1,2,[t(d,1,'officer')]));
+   c('安官 22–24 接隔天 06–12 可排',OR.restHours>6||!ob(d+1,5,[t(d,1,'officer')]));
    c('安官同日只排一班',ob(d,5,[t(d,2,'officer')]));
   }
  }
@@ -505,19 +501,14 @@ function runRuleSelfTests(){
  c('離單位前一日不因停用禁排',!staticReason(retired,t(d-1,6)));
  c('缺少停用設定仍可正常判定',!staticReason(mk(),t(d,6)));
  c('日期校驗不接受不存在的日期',dateDisplaySafe('2026-02-30')!=='2026-02-30');
- {// 夜哨連續晚數：每一晚＝前一天 22 時到當天 06 時。d 日 02–04（d−1 晚）、d+1 日第 1 班（d 晚）、d+2 日 00–02（d+1 晚）＝連續三晚
-  // 連續三晚一定跨三個日期，先暫時把「不可連續三天」放寬，才看得到夜哨這條規則
-  const KN=GUARD_SHIFT_RULES.shared.maxConsecutiveNights,w=mk(),o=mk('officer'),DK=GUARD_SHIFT_RULES.door.maxConsecutiveDays,OK=GUARD_SHIFT_RULES.officer.maxConsecutiveDays,OG=GUARD_SHIFT_RULES.officer.minGapDays;
+ {// 夜哨連續晚數：1 日 02–04（前一晚）、1 日 22–24（當晚）、3 日 00–02（2 日那晚）＝連續三晚
+  const KN=GUARD_SHIFT_RULES.shared.maxConsecutiveNights,w=mk(),o=mk('officer');
   if(KN===2){
-   GUARD_SHIFT_RULES.door.maxConsecutiveDays=3;GUARD_SHIFT_RULES.officer.maxConsecutiveDays=3;GUARD_SHIFT_RULES.officer.minGapDays=1;
-   try{
-    c('大門夜哨不可連續三晚',conflict(w,t(d+2,2),new Map([[w.key,[t(d,3),t(d+1,1)]]]))==='夜哨不可連續三晚');
-    c('大門夜哨中間隔一晚可排',!conflict(w,t(d+3,2),new Map([[w.key,[t(d,3),t(d+1,1)]]])));
-    c('安官夜哨不可連續三晚',conflict(o,t(d+2,2,'officer'),new Map([[o.key,[t(d,3,'officer'),t(d+1,1,'officer')]]]))==='夜哨不可連續三晚');
-    c('夜哨連續晚數含上月班次',conflict(w,t(d+2,2),new Map([[w.key,[{...t(d,3),hist:true},{...t(d+1,1),hist:true}]]]))==='夜哨不可連續三晚');
-   }finally{GUARD_SHIFT_RULES.door.maxConsecutiveDays=DK;GUARD_SHIFT_RULES.officer.maxConsecutiveDays=OK;GUARD_SHIFT_RULES.officer.minGapDays=OG;}
+   c('大門夜哨不可連續三晚（日期不連續也算）',conflict(w,t(d+2,2),new Map([[w.key,[t(d,3),t(d,1)]]]))==='夜哨不可連續三晚');
+   c('大門夜哨中間隔一晚可排',!conflict(w,t(d+3,2),new Map([[w.key,[t(d,3),t(d,1)]]])));
+   c('安官夜哨不可連續三晚',conflict(o,t(d+3,2,'officer'),new Map([[o.key,[t(d,1,'officer'),t(d+2,3,'officer')]]]))==='夜哨不可連續三晚');
+   c('夜哨連續晚數含上月班次',conflict(w,t(d+2,2),new Map([[w.key,[{...t(d,3),hist:true},{...t(d,1),hist:true}]]]))==='夜哨不可連續三晚');
   }
-  c('畫面時間：第 1 班顯示 22:00–24:00',fmt(t(d,1))==='22:00–24:00'&&fmt(t(d,1,'officer'))==='22:00–24:00');
  }
  {// 疲勞值上限：Y＝d 日 00–02、X＝d+2 日 02–04、Z＝d+4 日 00–02
   const w=mk(),Y=t(d,2),X=t(d+2,3),Z=t(d+4,2),L=u=>fatigueLoad2('door',u),keep=GUARD_SHIFT_RULES.door.fatigueCap;
