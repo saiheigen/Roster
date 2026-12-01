@@ -36,7 +36,7 @@ const GUARD_SHIFT_RULES=({
  officer:({
   minGapDays:1,         // 安官兩班至少相隔幾天（1＝可相鄰日；2＝站一歇一）
   maxConsecutiveDays:3, // 安官最多連站幾天（3＝不可連續四天）；一天最多一班
-  weekMaxShifts:3,      // 任何連續 7 天內最多幾班（0＝不限制）
+  weekMaxShifts:5,      // 任何連續 7 天內最多幾班（0＝不限制；12 月實際資料設 3 會缺 19 班、4 會缺 6 班）
   fatigueCap:null,      // 疲勞值上限；null＝不限制
   restHours:12          // 安官跨日兩班之間至少休息幾小時（例：18–22 接隔天 12–18 可，接 06–12 不可）
  }),

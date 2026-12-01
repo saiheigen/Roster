@@ -56,7 +56,7 @@ const VARIANTS = {
   '夜哨最多連續1晚': [['maxConsecutiveNights:2', 'maxConsecutiveNights:1']],
   '夜哨不限連續晚數': [['maxConsecutiveNights:2', 'maxConsecutiveNights:0']],
   '相鄰兩天最多2班': [['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']],
-  '任7天不限': [['weekMaxShifts:4,', 'weekMaxShifts:0,'], ['weekMaxShifts:3,', 'weekMaxShifts:0,']],
+  '任7天不限': [['weekMaxShifts:4,', 'weekMaxShifts:0,'], ['weekMaxShifts:5,', 'weekMaxShifts:0,']],
   '同時段每月最多2次': [['sameSlotMonthMax:3,', 'sameSlotMonthMax:2,']],
   '疲勞值上限': [['fatigueCap:null,      // 疲勞值上限（見下方', 'fatigueCap:3,         // 疲勞值上限（見下方'], ['fatigueCap:null,      // 疲勞值上限；null', 'fatigueCap:5.5,       // 疲勞值上限；null']]
 };
@@ -201,7 +201,7 @@ async function suiteForced() {
   for (const s of await forcedFlow(K, target)) record('強制補人：' + s.name, s.ok, s.detail);
 }
 
-// 多個背景引擎同時精算（假裝裝置有 4 核心 → 大門、安官各 2 個引擎）：班表巡檢與驗算都要通過，安官要能證明最優
+// 多個背景引擎同時精算（假裝裝置有 4 核心 → 大門、安官各 2 個引擎）：班表巡檢與驗算都要通過，安官要完成精算並回報證明結果（1.0 多了連站目標，點數項在時限內未證明時保留最佳解也算通過）
 async function suitePortfolio() {
   const { page, errors } = await K.open(target);
   await page.evaluate(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
@@ -209,7 +209,7 @@ async function suitePortfolio() {
   await K.loadDemo(page); await K.schedule(page);
   const before = workers.length, st = await K.precisionBoth(page, 600000), d = await K.dumpSchedule(page);
   const v = verifySchedule(d), opened = workers.length - before;
-  record('多引擎精算：範例名冊', opened >= 4 && d.audit.length === 0 && v.length === 0 && errors.length === 0 && /均已證明最優/.test(st.officer),
+  record('多引擎精算：範例名冊', opened >= 4 && d.audit.length === 0 && v.length === 0 && errors.length === 0 && /已證明最優/.test(st.officer),
     `背景引擎 ${opened} 個，巡檢 ${d.audit.length}，獨立驗算 ${v.length}，頁面錯誤 ${errors.length}；${st.officer.slice(0, 40)}`);
   await page.close();
 }

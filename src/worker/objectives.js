@@ -1,6 +1,6 @@
 
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
-var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:3,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
+var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:5,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
 // 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
 var __fatigue=null;
