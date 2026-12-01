@@ -56,7 +56,7 @@ const VARIANTS = {
   '夜哨最多連續1晚': [['maxConsecutiveNights:2', 'maxConsecutiveNights:1']],
   '夜哨不限連續晚數': [['maxConsecutiveNights:2', 'maxConsecutiveNights:0']],
   '相鄰兩天最多2班': [['twoDayMaxShifts:3 ', 'twoDayMaxShifts:2 ']],
-  '任7天不限': [['weekMaxShifts:4,', 'weekMaxShifts:0,'], ['weekMaxShifts:5,', 'weekMaxShifts:0,']],
+  '任7天不限': [['weekMaxShifts:4,      // 任何連續 7 天內最多幾班（0＝不限制）', 'weekMaxShifts:0,      // 任何連續 7 天內最多幾班（0＝不限制）'], ['weekMaxShifts:4,      // 任何連續 7 天內最多幾班（0＝不限制；', 'weekMaxShifts:0,      // 任何連續 7 天內最多幾班（0＝不限制；']],
   '同時段每月最多2次': [['sameSlotMonthMax:3,', 'sameSlotMonthMax:2,']],
   '疲勞值上限': [['fatigueCap:null,      // 疲勞值上限（見下方', 'fatigueCap:3,         // 疲勞值上限（見下方'], ['fatigueCap:null,      // 疲勞值上限；null', 'fatigueCap:5.5,       // 疲勞值上限；null']]
 };

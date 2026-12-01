@@ -1917,7 +1917,7 @@ function offlineAssignments(result,src,people){
 </script>
 <script id="doorObjectives">
 // 精算引擎使用的班與班規則參數。頁面每次呼叫精算時，都會把規則表（GUARD_SHIFT_RULES）隨資料傳入。
-var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:5,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
+var __shiftRules={door:{maxConsecutiveDays:2,restHours:10,weekMaxShifts:4,twoDayMaxShifts:3},officer:{minGapDays:1,maxConsecutiveDays:3,weekMaxShifts:4,restHours:12},shared:{sameSlotWindowDays:2,sameSlotMonthMax:3,sundayStayGapWeeks:1,maxConsecutiveNights:2}};
 function useShiftRules(r){if(r)__shiftRules=r;}
 // 疲勞值上限（見 rules.js 的 GUARD_FATIGUE_DECAY）：frame.fatigue＝{cap:上限×200,decay:[…],byNum:{班序:負荷×2}}；person.fatigueHist＝[[絕對日,負荷×2],…]
 var __fatigue=null;
@@ -3092,7 +3092,7 @@ const GUARD_SHIFT_RULES=({
  officer:({
   minGapDays:1,         // 安官兩班至少相隔幾天（1＝可相鄰日；2＝站一歇一）
   maxConsecutiveDays:3, // 安官最多連站幾天（3＝不可連續四天）；一天最多一班
-  weekMaxShifts:5,      // 任何連續 7 天內最多幾班（0＝不限制；12 月實際資料設 3 會缺 19 班、4 會缺 6 班）
+  weekMaxShifts:4,      // 任何連續 7 天內最多幾班（0＝不限制；單位定 4 班，休假多的月份可能缺班，人力預警會提醒）
   fatigueCap:null,      // 疲勞值上限；null＝不限制
   restHours:12          // 安官跨日兩班之間至少休息幾小時（例：18–22 接隔天 12–18 可，接 06–12 不可）
  }),
