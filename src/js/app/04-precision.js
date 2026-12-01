@@ -362,7 +362,7 @@ function renderQualitySummary(){
   let row=null;
   if(items.some(i=>i[2])){
    row=document.createElement('div');row.className='actions';
-   const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='前往「精算並證明最優」';
+   const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='前往「只做精算」';
    b.onclick=()=>{showStep('results');const t=$('precisionTools');if(t){t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'});}};
    row.appendChild(b);
   }
@@ -466,7 +466,7 @@ async function runPrecision(pool,draft=null,group=null){
  const l1Stage=officer?1:2;
  // 一鍵排班的運算量由背景引擎以「求解器迭代次數」限制（與裝置快慢無關，同資料結果相同）。
  // 這裡的 10 分鐘只是安全網：真的觸發時結果會因裝置而異，畫面會註明。
- if(draft)overall=setTimeout(()=>{if(offlineJobs.has(job)){timedOut=true;safetyHit=true;stopOffline(label+'精算已達一鍵排班時間上限。',job);}},600000*SAFETY_SCALE);
+ if(draft)overall=setTimeout(()=>{if(offlineJobs.has(job)){timedOut=true;safetyHit=true;stopOffline(label+'排班的精算已達時間上限。',job);}},600000*SAFETY_SCALE);
  const snapshot={month,inputs,pins:pinSig,signature:precisionPoolSignature(base.solutions,pool),proven:0,total:labels.length,labels:labels.slice(),done:false,timedOut:false};precisionSnapshots[pool]=snapshot;
  offlineJobs.add(job);$('offlineStop').hidden=false;precisionButtons(true);panel.hidden=false;delete panel.dataset.status;
  precisionPart(pool,'Rows').replaceChildren();report.textContent=month+' '+label+'｜正在核對本機班表';
@@ -549,7 +549,7 @@ async function runPrecision(pool,draft=null,group=null){
    all[boundKey]={lb:Math.max(Number.isFinite(prev?.lb)?prev.lb:-Infinity,solved.pointsBound),runs:(prev?.runs||0)+1};
    const keys=Object.keys(all);if(keys.length>12)delete all[keys[0]];saveAutoSoon();
   }
-  if(solved?.workLimited){timedOut=true;stopOffline(label+'精算已達一鍵排班運算量上限。',job);throw Error('已達一鍵排班運算量上限');}
+  if(solved?.workLimited){timedOut=true;stopOffline(label+'排班的精算已達運算量上限。',job);throw Error('已達排班運算量上限');}
   const holidaySkipped=!!solved?.holidayUnproven&&(certified===labels.length-1||(!!solved?.pointsUnproven&&certified===labels.length-2));
   if(certified!==labels.length&&!holidaySkipped)throw Error('求解器未完成所有目標的證明');
   let holidayNote='';
@@ -609,8 +609,8 @@ async function runPrecision(pool,draft=null,group=null){
     if(holidayProvenByBound){certified=labels.length;report.textContent=month+' '+label+'｜'+labels.length+' 項目標均已證明最優（'+labels.length+'/'+labels.length+'）';}
    }catch(_){}
   }
-  const why=solved?.pointsRestricted?'有缺班：缺的班維持空缺，其餘班次已平衡勤務負擔點數與假日班（不另證明）':solved?.pointsUnproven?(solved.pointsTimedOut?(draft?'勤務負擔點數已在時限內改善，需要完整證明請按「精算並證明最優」':'勤務負擔點數在 '+src.pointsSeconds+' 秒內未完成證明，已保留找到的改善'+(Number.isFinite(latestBound)?'（最優值至少 '+latestBound.toFixed(2)+'，目前最多差 '+Math.max(0,(latest[labels.length-2]-latestBound)/Math.max(1e-9,latest[labels.length-2])*100).toFixed(1)+'%；再按一次精算會接著算，時間加倍）':'')+'；假日班公平已在點數不變差的前提下改善'):'有缺班，勤務負擔點數與假日班公平不另證明')
-   :solved?.holidayTimedOut?'假日班公平在 60 秒內未完成證明，已保留找到的改善':draft?'假日班已用快速互換改善，需要完整證明請按「精算並證明最優」':'有缺班，假日班公平不另證明';
+  const why=solved?.pointsRestricted?'有缺班：缺的班維持空缺，其餘班次已平衡勤務負擔點數與假日班（不另證明）':solved?.pointsUnproven?(solved.pointsTimedOut?(draft?'勤務負擔點數已在時限內改善，需要完整證明請到「進階工具」按「只做精算」':'勤務負擔點數在 '+src.pointsSeconds+' 秒內未完成證明，已保留找到的改善'+(Number.isFinite(latestBound)?'（最優值至少 '+latestBound.toFixed(2)+'，目前最多差 '+Math.max(0,(latest[labels.length-2]-latestBound)/Math.max(1e-9,latest[labels.length-2])*100).toFixed(1)+'%；再按一次精算會接著算，時間加倍）':'')+'；假日班公平已在點數不變差的前提下改善'):'有缺班，勤務負擔點數與假日班公平不另證明')
+   :solved?.holidayTimedOut?'假日班公平在 60 秒內未完成證明，已保留找到的改善':draft?'假日班已用快速互換改善，需要完整證明請到「進階工具」按「只做精算」':'有缺班，假日班公平不另證明';
   status.textContent=panel.dataset.status=label+'精算完成，'+(holidaySkipped&&!holidayProvenByBound?(labels.length-(solved?.pointsUnproven?2:1))+' 項目標已證明最優（'+why+'）。':labels.length+' 項目標均已證明最優（含假日班公平）。')+holidayNote+saveWarning;
  }catch(e){if(offlineJobs.has(job)){problem=label+'精算未完成：'+e.message;panel.dataset.status=label+'精算已中止。'+e.message;status.textContent=label+'精算已中止。'+e.message+'。'+saveWarning;report.textContent=month+' '+label+'｜已中止，已完成 '+certified+'/'+labels.length+' 項證明。'+saveWarning;}}
  finally{
@@ -624,7 +624,7 @@ async function runPrecision(pool,draft=null,group=null){
  {const rec=appStore.months[activeMonth];if(rec&&snapshot.month===activeMonth){rec.proof={...(rec.proof||{}),[pool]:{...snapshot}};if(typeof saveAutoSoon==='function')saveAutoSoon();}}
  if(typeof renderQualitySummary==='function')renderQualitySummary();
  const device=safetyHit?'（本次運算受裝置速度影響，換一台裝置重排可能略有不同）':'';
- return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達一鍵排班運算上限），建議到班表頁「最佳化與修復」按「精算並證明最優」。':label+('勤務負擔點數')+'／連站等次要公平項目已達一鍵排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
+ return (timedOut?(certified<=l1Stage?'⚠ '+label+(certified<l1Stage?'缺班或同日多班':'個人班數公平')+'尚未完成最佳化（已達排班運算上限），建議到排班頁「進階工具」按「只做精算」。':label+('勤務負擔點數')+'／連站等次要公平項目已達排班運算上限，已保留已驗證的班表。'):problem)+(device&&(timedOut||problem)?device:device?'⚠ '+label+device:'');
 }
 
 // #endregion

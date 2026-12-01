@@ -434,7 +434,7 @@ function clearMonthSchedule(confirming=false){
  discardMinimal();
  restoreMonthResult();refreshReadonlyPanel();refreshMinimalPanel();
  closeClearMonthPrompt(month+' 的大門與安官班表已清除。');
- $('noResults').textContent=month+' 大門與安官班表已清除。可按「一鍵排班」重新安排。';
+ $('noResults').textContent=month+' 大門與安官班表已清除。可按「排班」重新安排。';
 }
 function changeMonth(next){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(next)||next===activeMonth){

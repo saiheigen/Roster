@@ -22,7 +22,7 @@ function initUX(){
  renderRuleSettings();
  $('yearReviewed').addEventListener('change',saveYearReviewApproval);
  $('checkData').onclick=reviewInputs;$('reviewClearPins').onclick=()=>{if(!allowScheduleChange())return;pinnedShifts={};if(appStore.months[activeMonth])appStore.months[activeMonth].pins={};saveAutoNow();reviewInputs();setStatus('✅ 已解除本月人工固定。既有班表仍保留，但重新排班時可自由調整。');};
- $('demo').onclick=()=>{if(Object.values(appStore.months).some(v=>v?.schedule)){alert('目前已有保存的月班表。為保護你的資料，不能直接載入示範內容。請先備份，改在全新工作環境試用。');return;}if(ids.some(id=>id!=='month'&&$(id).value.trim())&&!confirm('示範資料會取代目前尚未排班的名冊與勤務紀錄。確定嗎？'))return;pinnedShifts={};loadDemoData();rosterDisplay();$('personStatus').textContent='已載入測試人員，可以試著登記休假、按一鍵排班。';};
+ $('demo').onclick=()=>{if(Object.values(appStore.months).some(v=>v?.schedule)){alert('目前已有保存的月班表。為保護你的資料，不能直接載入示範內容。請先備份，改在全新工作環境試用。');return;}if(ids.some(id=>id!=='month'&&$(id).value.trim())&&!confirm('示範資料會取代目前尚未排班的名冊與勤務紀錄。確定嗎？'))return;pinnedShifts={};loadDemoData();rosterDisplay();$('personStatus').textContent='已載入測試人員，可以試著登記休假、按「排班」。';};
  $('filterDate').addEventListener('change',()=>showScheduleDate($('filterDate').value));$('filterText').addEventListener('input',render);
  $('clearFilter').onclick=()=>{$('filterText').value='';missingOnly=false;render();};
  const origRestore=$('restore').onchange;

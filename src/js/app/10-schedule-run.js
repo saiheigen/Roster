@@ -170,7 +170,7 @@ function refreshMinimalPanel(){
  $('minimalPanel').classList.toggle('hidden',!offer);
  if(!offer)$('minimalPanel').open=false;
  if(!last&&available&&!/無法安全載入|未通過目前的規則巡檢/.test($('noResults').textContent))$('noResults').textContent='本月已有儲存班表，請核對目前資料後再排班。';
- if(!available)$('noResults').textContent='還沒有班表。新增人員、登記休假後即可一鍵排班。';
+ if(!available)$('noResults').textContent='還沒有班表。新增人員、登記休假後按「排班」就能開始。';
  $('minimalStart').disabled=!available||isLocked()||scheduleBusy||repairBusy||minimalBusy;
  if(!available)return;
  if(isLocked())$('minimalStatus').textContent='🔒 此月份已封存，須解除封存才能修復。';
@@ -378,7 +378,7 @@ async function minimalPreview(){
  let m,previewError='';
  try{m=build();if(m.errors.length)throw Error(m.errors.slice(0,3).join('；'));
   if(m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed(m))throw Error('有尚未確認的疑似年份筆誤，請先到資料檢查頁確認。');
-  const item=appStore.months[activeMonth];if(!item?.schedule)throw Error('本月沒有既有班表，請先一鍵排班。');
+  const item=appStore.months[activeMonth];if(!item?.schedule)throw Error('本月沒有既有班表，請先按「排班」。');
   const source=JSON.parse(JSON.stringify(item.schedule)),sig=currentInputSig(),pinSig=textSig(pinnedShifts),month=activeMonth;
   const solutions={},released={},repairs={},proofs={};
   for(const pool of ['door','officer']){
