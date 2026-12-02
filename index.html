@@ -1350,6 +1350,20 @@ const RosterInflate=(()=>{
 <div class="plan-review"><p class="review-info" id="reviewInfo"></p><div class="message hidden" id="reviewManpower" role="status"></div><div aria-live="polite" class="message" id="reviewValidation"></div><div class="message warn hidden" id="yearReviewBox"><label><input id="yearReviewed" type="checkbox"/> 我已核對上述跨年日期確實屬於歷史紀錄／年份正確，同意在本月排班時使用。</label><p class="help">核對會依月份及可疑日期內容儲存；修改其他姓名不會失效，變動可疑紀錄後須重新確認。</p></div><div class="actions"><button class="ghost" id="checkData" type="button">重新檢查資料</button><button class="danger hidden" id="reviewClearPins" type="button">解除本月人工固定班次</button><button class="ghost" data-next="setup" type="button">修改名冊</button><button class="ghost" data-next="records" type="button">修改紀錄</button></div><div aria-live="polite" class="message hidden" id="status"></div></div>
 </div>
 
+<details class="card minimal-panel hidden" id="minimalPanel" aria-label="最小異動重排">
+ <summary>資料改過了：最少異動修正</summary><p class="help">優先補滿缺班、減少大門同日多班，套用前可核對每筆異動。</p>
+ <div class="actions"><button class="primary" id="minimalStart" type="button">預覽最小異動</button><button id="minimalGoReview" type="button">先檢查輸入資料</button></div>
+ <div id="minimalStatus" class="statusinline" role="status" aria-live="polite"></div>
+ <div class="proof-status" id="minimalMathStatus" role="status" aria-live="polite">離線精確求解會在有界時間內嘗試證明最少異動數；超出範圍時仍保留原本的智慧修復。</div>
+ <div id="minimalCompare" class="hidden" aria-live="polite">
+  <div class="minimal-summary" id="minimalSummary"></div>
+  <div class="field minimal-operator"><label for="changeOperator">操作人標記（僅供本機紀錄，不是身分認證）</label><input id="changeOperator" type="text" maxlength="40" autocomplete="off" placeholder="例如：值班排哨人"></div>
+  <div class="field"><label for="minimalReason">這次異動的原因（可選）</label><input id="minimalReason" type="text" maxlength="140" placeholder="例如：新增休假、調整車勤"></div>
+  <details id="minimalDiffDetails" open><summary>查看本次全部異動班次 <span id="minimalDiffCount"></span></summary><div class="minimal-diff-list" id="minimalDiffList"></div></details>
+ 
+  <div class="actions"><button class="primary" id="minimalAccept" type="button">確認套用這份方案</button><button class="ghost" id="minimalDismiss" type="button">保留原班表</button></div>
+ </div>
+</details>
 <div class="hidden" id="results"><div class="freshness-banner hidden" id="scheduleFreshness" role="status"></div><div class="card ux-schedule-main"><div class="pills"><button class="pill active" data-pool="door" type="button">大門衛哨</button><button class="pill" data-pool="officer" type="button">安全士官</button></div>
 <div class="view-switch" aria-label="查班方式" role="group"><button id="viewDay" type="button" aria-pressed="true">依日期</button><button id="viewPerson" type="button" aria-pressed="false">依人員</button></div>
 <div id="dailyView"><div class="day-picker"><div class="day-picker-head"><label for="filterDate">查看日期</label><button class="today-btn" hidden id="todayDay" title="跳到今天" type="button">今天</button></div>
@@ -1375,20 +1389,7 @@ const RosterInflate=(()=>{
 <p class="help" id="swapStatus" role="status"></p><div class="swap-list" id="swapList"></div>
 </details></section></div>
 <details id="gapAnalysis" class="gap-analysis" hidden><summary></summary><div class="gap-body"></div></details>
-<details class="card minimal-panel hidden" id="minimalPanel" aria-label="最小異動重排">
- <summary>修復既有草稿</summary><p class="help">優先補滿缺班、減少大門同日多班，套用前可核對每筆異動。</p>
- <div class="actions"><button class="primary" id="minimalStart" type="button">預覽最小異動</button><button id="minimalGoReview" type="button">先檢查輸入資料</button></div>
- <div id="minimalStatus" class="statusinline" role="status" aria-live="polite"></div>
- <div class="proof-status" id="minimalMathStatus" role="status" aria-live="polite">離線精確求解會在有界時間內嘗試證明最少異動數；超出範圍時仍保留原本的智慧修復。</div>
- <div id="minimalCompare" class="hidden" aria-live="polite">
-  <div class="minimal-summary" id="minimalSummary"></div>
-  <div class="field minimal-operator"><label for="changeOperator">操作人標記（僅供本機紀錄，不是身分認證）</label><input id="changeOperator" type="text" maxlength="40" autocomplete="off" placeholder="例如：值班排哨人"></div>
-  <div class="field"><label for="minimalReason">這次異動的原因（可選）</label><input id="minimalReason" type="text" maxlength="140" placeholder="例如：新增休假、調整車勤"></div>
-  <details id="minimalDiffDetails" open><summary>查看本次全部異動班次 <span id="minimalDiffCount"></span></summary><div class="minimal-diff-list" id="minimalDiffList"></div></details>
- 
-  <div class="actions"><button class="primary" id="minimalAccept" type="button">確認套用這份方案</button><button class="ghost" id="minimalDismiss" type="button">保留原班表</button></div>
- </div>
-</details>
+
 <details class="ux-toolbox" id="precisionTools"><summary>進階工具</summary><div class="compact-tools">
 <p class="help">平常只要按上方的「排班」。這裡是個別步驟：只做精算、手動調班後補滿缺班，或保留固定班次整月重排。</p>
 <div class="actions">
@@ -4712,14 +4713,16 @@ function renderGapAnalysis(){
 }
 function renderQualitySummary(){
  try{renderGapAnalysis();}catch(e){console.warn('gap analysis',e);}
- const items=qualityItems();
+ let items=qualityItems();
+ // 已封存：不再提示去精算（封存後不能改），精算未證明的項目只當參考資訊
+ if(items&&isLocked()&&!archivedOldRules)items=items.map(([k,t,act])=>act?['info',t,false]:[k,t,act]);
  for(const id of ['overviewQuality']){
   const box=$(id);if(!box)continue;
   if(!items){box.hidden=true;box.replaceChildren();continue;}
   const level=items.some(i=>i[0]==='bad')?'bad':items.some(i=>i[0]==='warn')?'warn':'ok';
   box.className='quality-summary'+(level==='ok'?'':' '+level);box.hidden=false;box.replaceChildren();
   const head=document.createElement('strong');
-  head.textContent=archivedOldRules?'已封存（舊版規則）':level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
+  head.textContent=archivedOldRules?'已封存（舊版規則）':isLocked()?(level==='bad'?'⛔ 已封存，但有需要處理的問題':'已封存'):level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
   const list=document.createElement('ul');
   for(const [kind,text] of items){const li=document.createElement('li');li.className=kind;li.textContent=(kind==='ok'?'✓ ':kind==='info'?'・':kind==='bad'?'✗ ':'! ')+text;list.appendChild(li);}
   let row=null;
@@ -7666,7 +7669,7 @@ async function quickSchedule(full=false){
  const m=reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed()){$('quickMessage').textContent='資料有需要修正的地方，請看上方的資料檢查。';$('quickMessage').classList.add('active');showStep('results');return;}
  const item=appStore.months[activeMonth];
  if(!full&&item?.schedule&&(item.inputSig!==currentInputSig()||item.needsRuleRepair)){
-  showStep('results');refreshMinimalPanel();$('minimalPanel').open=true;
+  showStep('results');refreshMinimalPanel();$('minimalPanel').open=true;try{$('minimalPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
   $('quickMessage').textContent='資料改過了：先找出改動最少的修法，請核對下方異動再按「確認套用」。要整月重排，請到「進階工具」按「保留固定班次整月重排」。';$('quickMessage').classList.add('active');
   return minimalPreview();
  }

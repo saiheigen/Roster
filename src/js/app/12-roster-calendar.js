@@ -503,7 +503,7 @@ async function quickSchedule(full=false){
  const m=reviewInputs();if(!m||m.errors.length||m.warnings.some(w=>w.code==='DATE_YEAR_SUSPECT')&&!yearIsConfirmed()){$('quickMessage').textContent='資料有需要修正的地方，請看上方的資料檢查。';$('quickMessage').classList.add('active');showStep('results');return;}
  const item=appStore.months[activeMonth];
  if(!full&&item?.schedule&&(item.inputSig!==currentInputSig()||item.needsRuleRepair)){
-  showStep('results');refreshMinimalPanel();$('minimalPanel').open=true;
+  showStep('results');refreshMinimalPanel();$('minimalPanel').open=true;try{$('minimalPanel').scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
   $('quickMessage').textContent='資料改過了：先找出改動最少的修法，請核對下方異動再按「確認套用」。要整月重排，請到「進階工具」按「保留固定班次整月重排」。';$('quickMessage').classList.add('active');
   return minimalPreview();
  }

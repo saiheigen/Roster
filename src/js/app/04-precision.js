@@ -350,14 +350,16 @@ function renderGapAnalysis(){
 }
 function renderQualitySummary(){
  try{renderGapAnalysis();}catch(e){console.warn('gap analysis',e);}
- const items=qualityItems();
+ let items=qualityItems();
+ // 已封存：不再提示去精算（封存後不能改），精算未證明的項目只當參考資訊
+ if(items&&isLocked()&&!archivedOldRules)items=items.map(([k,t,act])=>act?['info',t,false]:[k,t,act]);
  for(const id of ['overviewQuality']){
   const box=$(id);if(!box)continue;
   if(!items){box.hidden=true;box.replaceChildren();continue;}
   const level=items.some(i=>i[0]==='bad')?'bad':items.some(i=>i[0]==='warn')?'warn':'ok';
   box.className='quality-summary'+(level==='ok'?'':' '+level);box.hidden=false;box.replaceChildren();
   const head=document.createElement('strong');
-  head.textContent=archivedOldRules?'已封存（舊版規則）':level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
+  head.textContent=archivedOldRules?'已封存（舊版規則）':isLocked()?(level==='bad'?'⛔ 已封存，但有需要處理的問題':'已封存'):level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
   const list=document.createElement('ul');
   for(const [kind,text] of items){const li=document.createElement('li');li.className=kind;li.textContent=(kind==='ok'?'✓ ':kind==='info'?'・':kind==='bad'?'✗ ':'! ')+text;list.appendChild(li);}
   let row=null;
