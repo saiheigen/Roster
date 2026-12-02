@@ -25,9 +25,11 @@ function auditCurrentAssignments(model){
 function readonlyEligibility(){
  if(!last||!last.solutions)return '本月尚未建立班表，請先排班。';
  const model=build();
- if(yearReviewRequired(model))return '疑似年份筆誤尚未核對。請先到資料檢查頁確認，再匯出班表。';
+ if(yearReviewRequired(model))return '疑似年份筆誤尚未核對。請先到排班頁的資料檢查確認，再匯出班表。';
  if(activeMonth!==`${last.m.month.y}-${pad(last.m.month.m)}`)return '當前月份與班表不符，請重新載入。';
  if(!loadedSig||loadedSig!==currentInputSig())return '班表所依據的人員／勤務／前月資料已變動，請重新排班後再分享。';
+ // 舊版規則封存的月份：依封存當時的規則發布，不以新版規則擋下
+ if(archivedOldRules)return '';
  const issues=auditCurrentAssignments(model);
  if(issues.length)return '班表未通過目前資料的巡檢：'+issues.slice(0,3).join('、');
  const count=last.solutions.door.issues.length+last.solutions.officer.issues.length;

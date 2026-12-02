@@ -28,7 +28,7 @@ function forcedSummary(){
  for(const pool of ['door','officer']){const sol=last.solutions[pool];for(const t of sol.tasks)if(forcedHeld(sol,t.key)){const f=forcedShifts[t.key];rows.push(`• ${dateText(t.day).slice(5)} ${names[pool]} ${fmt(t)} ${sol.res.get(t.key).name}：${f.rule}${f.by?'（核准：'+f.by+'）':''}${f.reason?'；'+f.reason:''}`);}}
  return rows.length?`\n另有 ${rows.length} 班強制補人（例外，不算違規）：\n`+rows.join('\n'):'';
 }
-function recalcAudit(){if(last?.solutions?.door&&last?.solutions?.officer)last.auditIssues=independentScheduleAudit(last.m,last.solutions,pinnedShifts);}
+function recalcAudit(){if(last?.solutions?.door&&last?.solutions?.officer)last.auditIssues=archivedOldRules?[]:independentScheduleAudit(last.m,last.solutions,pinnedShifts);}
 function verifyOptimization(m,solutions,pins,priorMissing=null){
  const issues=independentScheduleAudit(m,solutions,pins);
  if(priorMissing)for(const pool of ['door','officer']){
@@ -80,7 +80,8 @@ function toggleArchive(){
 function updateScheduleFreshness(){
  const banner=$('scheduleFreshness');if(!last){banner.classList.add('hidden');return;}
  const stale=loadedSig&&loadedSig!==currentInputSig();
- const invalid=last.solutions.door.issues.length+last.solutions.officer.issues.length+(last.auditIssues?.length||0);
+ // 舊版規則封存的月份只供檢視，不以新版規則判定違規
+ const invalid=archivedOldRules?0:last.solutions.door.issues.length+last.solutions.officer.issues.length+(last.auditIssues?.length||0);
  banner.classList.toggle('hidden',!stale&&!invalid);banner.classList.toggle('error',!!invalid);
  banner.textContent=invalid?`⚠ 這份班表有 ${invalid} 筆規則違反，請勿使用。修正資料或固定班次後重新排班。`:
  stale?'⚠ 本月資料或前月班表已變動；這份舊班表需解除封存（若已封存）並重新驗證。':'';

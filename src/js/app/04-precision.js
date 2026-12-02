@@ -239,6 +239,7 @@ function proofFor(pool){
 function qualityItems(){
  if(!last||!last.m||`${last.m.month.y}-${pad(last.m.month.m)}`!==activeMonth)return null;
  const items=[],names={door:'大門',officer:'安官'},nice=t=>String(t).replace(' L1','').replace('（已計折抵）','').replace('（人次）','');
+ if(archivedOldRules)return [['info','這個月份依舊版規則封存，只供檢視；品質與精算證明不以新版規則重新判定',false]];
  let audit=[];try{if(!archivedOldRules)audit=independentScheduleAudit(last.m,last.solutions,{});}catch(_){}
  if(audit.length)items.push(['bad','獨立巡檢有 '+audit.length+' 項問題，請到班表頁「巡檢」查看',false]);
  for(const pool of ['door','officer']){
@@ -356,7 +357,7 @@ function renderQualitySummary(){
   const level=items.some(i=>i[0]==='bad')?'bad':items.some(i=>i[0]==='warn')?'warn':'ok';
   box.className='quality-summary'+(level==='ok'?'':' '+level);box.hidden=false;box.replaceChildren();
   const head=document.createElement('strong');
-  head.textContent=level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
+  head.textContent=archivedOldRules?'已封存（舊版規則）':level==='bad'?'⛔ 排班品質：需要處理':level==='warn'?'⚠ 排班品質：建議處理後再發布':'✅ 排班品質：可以發布';
   const list=document.createElement('ul');
   for(const [kind,text] of items){const li=document.createElement('li');li.className=kind;li.textContent=(kind==='ok'?'✓ ':kind==='info'?'・':kind==='bad'?'✗ ':'! ')+text;list.appendChild(li);}
   let row=null;
@@ -615,6 +616,8 @@ async function runPrecision(pool,draft=null,group=null){
   const why=solved?.pointsRestricted?'有缺班：缺的班維持空缺，其餘班次已平衡勤務負擔點數與假日班（不另證明）':solved?.pointsUnproven?(solved.pointsTimedOut?(draft?'勤務負擔點數已在時限內改善，需要完整證明請到「進階工具」按「只做精算」':'勤務負擔點數在 '+src.pointsSeconds+' 秒內未完成證明，已保留找到的改善'+(Number.isFinite(latestBound)?'（最後結果 '+ptsNow.toFixed(2)+'，最優值至少 '+latestBound.toFixed(2)+'，最多差 '+Math.max(0,(ptsNow-latestBound)/Math.max(1e-9,ptsNow)*100).toFixed(1)+'%；再按一次精算會接著算，時間加倍）':'')+'；假日班公平已在點數不變差的前提下改善'):'有缺班，勤務負擔點數與假日班公平不另證明')
    :solved?.holidayTimedOut?'假日班公平在 60 秒內未完成證明，已保留找到的改善':draft?'假日班已用快速互換改善，需要完整證明請到「進階工具」按「只做精算」':'有缺班，假日班公平不另證明';
   status.textContent=panel.dataset.status=label+'精算完成，'+(holidaySkipped&&!holidayProvenByBound?(labels.length-(solved?.pointsUnproven?2:1))+' 項目標已證明最優（'+why+'）。':labels.length+' 項目標均已證明最優（含假日班公平）。')+holidayNote+saveWarning;
+  // 進度列換成最後結果，不停在中途的「正在證明…」
+  {const n=holidaySkipped&&!holidayProvenByBound?labels.length-(solved?.pointsUnproven?2:1):labels.length;report.textContent=month+' '+label+'｜精算完成：'+n+'/'+labels.length+' 項已證明最優'+(n<labels.length?'（其餘已保留找到的最好結果）':'');}
  }catch(e){if(offlineJobs.has(job)){problem=label+'精算未完成：'+e.message;panel.dataset.status=label+'精算已中止。'+e.message;status.textContent=label+'精算已中止。'+e.message+'。'+saveWarning;report.textContent=month+' '+label+'｜已中止，已完成 '+certified+'/'+labels.length+' 項證明。'+saveWarning;}}
  finally{
   if(url)URL.revokeObjectURL(url);

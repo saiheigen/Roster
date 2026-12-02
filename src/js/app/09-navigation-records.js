@@ -266,7 +266,8 @@ function reviewInputs(){refreshUX();
   $('reviewClearPins').classList.toggle('hidden',!Object.keys(pinnedShifts).length);
   $('reviewInfo').textContent=m.warnings.length?m.warnings.map(w=>w.msg).join('\n'):'已提供跨月已排班次。';
   if(m.warnings.length)$('reviewInfo').className='message warn';else $('reviewInfo').className='review-info';
-  try{renderManpower(m.errors.length?null:m);}catch(_){}
+  // 人力預警是排班前用的：已封存的月份不顯示
+  try{renderManpower(m.errors.length||isLocked()?null:m);}catch(_){}
   return m;
  }catch(e){$('reviewValidation').className='message error';$('reviewValidation').textContent='資料讀取錯誤：'+e.message;return null;}
 }
