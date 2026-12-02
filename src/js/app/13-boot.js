@@ -46,7 +46,7 @@ function initEasyUX(){
  $('assignCancel').onclick=()=>{$('assignPanel').classList.add('hidden');assignKey=null;};
  $('assignAll').onchange=showSwapOptions;
  $('assignPicker').addEventListener('change',()=>{$('assignAll').value='';$('assignSwaps').hidden=true;});
- $('smartRepair').onclick=repairCurrent;$('archiveToggle').onclick=toggleArchive;
+ $('smartRepair').onclick=repairCurrent;$('archiveToggle').onclick=toggleArchive;$('relockOld').onclick=relockOldArchive;
 
  $('roInlineDoor').onclick=()=>{inlinePool='door';renderReadonlyInline();};
 $('roInlineOfficer').onclick=()=>{inlinePool='officer';renderReadonlyInline();};

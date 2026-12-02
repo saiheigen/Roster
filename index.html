@@ -1425,7 +1425,7 @@ const RosterInflate=(()=>{
 </section>
 <section class="panel" id="page-publish">
 <div class="page-head"><h2>發布</h2></div>
-<div class="card ux-publish" id="uxPublish"><div class="archive-panel" id="archivePanel"><div><strong id="archiveTitle">本月尚未封存</strong><p id="archiveDescription">確認班表後，可以封存本月，防止誤觸重新排班或調班。封存不代表單位正式核定。</p><div id="scheduleReference"></div><div class="archive-warning" id="archiveCarry"></div></div><button id="archiveToggle" type="button">封存本月班表</button></div><section aria-labelledby="shareHeading" class="share-panel" id="sharePanel">
+<div class="card ux-publish" id="uxPublish"><div class="archive-panel" id="archivePanel"><div><strong id="archiveTitle">本月尚未封存</strong><p id="archiveDescription">確認班表後，可以封存本月，防止誤觸重新排班或調班。封存不代表單位正式核定。</p><div id="scheduleReference"></div><div class="archive-warning" id="archiveCarry"></div></div><button id="archiveToggle" type="button">封存本月班表</button><button class="primary hidden" id="relockOld" type="button">恢復封存（還原到解除前）</button></div><section aria-labelledby="shareHeading" class="share-panel" id="sharePanel">
 <div class="share-heading"><h3 id="shareHeading">班表連結</h3><span class="share-pill draft" id="shareBadge">草稿</span></div>
 <p class="share-description">產生一條班表連結傳到群組：每個人點開後輸入自己的姓名，就能看到自己的班、加入手機行事曆，也能依日期查看當天所有班。連結裡包含全單位的姓名與時段。</p>
 <div class="help" id="shareGuard" role="status">封存完成的班表會顯示「已封存」；未封存會標示為草稿。封存不代表單位核定。</div>
@@ -7030,20 +7030,32 @@ function refreshArchivePanel(){
  panel.classList.toggle('locked',locked);
  const item=appStore.months[month]||{};
  $('archiveTitle').textContent=locked?month+' 已封存（防止誤改）':month+' 尚未封存';
- $('archiveDescription').textContent=locked?'本月禁止重新排班、智慧補班及人工調班。若要修正，須先解除封存。封存不等於單位核定。':'確認班表完整且符合已實作規則後，可封存以防誤操作。封存不等於單位核定。';
+ $('archiveDescription').textContent=locked?(archivedOldRules&&unlockArmed?'注意：這個月是舊版規則排的。解除封存後，要依新版規則重排才看得到班表；之後可以按「恢復封存」還原到解除前。':'本月禁止重新排班、智慧補班及人工調班。若要修正，須先解除封存。封存不等於單位核定。'):item.unlockedArchive?'這個月是舊版規則排的，解除封存後需依新版規則重排。若只是誤按，可以按「恢復封存」還原到解除前的班表。':'確認班表完整且符合已實作規則後，可封存以防誤操作。封存不等於單位核定。';
+ $('relockOld').classList.toggle('hidden',!(item.unlockedArchive&&!locked));
  btn.textContent=locked?(unlockArmed?'再次點擊確認解除封存':'解除封存（需二次確認）'):'封存本月班表';
  $('archiveCarry').textContent=locked&&item.compensationOut?('次月待減班數：'+Object.values(item.compensationOut).reduce((s,o)=>s+Object.values(o||{}).reduce((a,b)=>a+Number(b||0),0),0)+' 班（依已實作的整數參考目標估算）'):'提醒：封存會保護排班操作，但修改共用人員／勤務資料仍可能造成歷史班表過期。';
  $('resultsRun').disabled=locked;$('smartRepair').disabled=locked;
  $('resultsRun').title=locked?'請先解除本月封存':'';$('smartRepair').title=locked?'請先解除本月封存':'';
 }
+// 舊版規則封存的月份被解除後：還原到解除前（班表、固定班次、補償都恢復），重新封存
+function relockOldArchive(){
+ const item=appStore.months[activeMonth],u=item?.unlockedArchive;if(!u)return;
+ if(scheduleBusy||progressOwner){setStatus('請先等目前的排班作業結束。','warn');return;}
+ for(const k of ['schedule','pins','forced','proof','goals','inputSig','scheduleRules','compensationOut','burden'])if(u[k]!==undefined)item[k]=u[k];else delete item[k];
+ item.locked=true;item.lockedAt=u.lockedAt||new Date().toISOString();delete item.unlockedArchive;delete item.needsRuleRepair;
+ appStore.months[activeMonth]=item;saveAutoNow();restoreMonthResult();refreshArchivePanel();refreshDashboard();
+ setStatus('已恢復封存，班表回到解除前的樣子。');
+}
 function toggleArchive(){
- if(!last){setStatus('請先完成排班，才能封存本月。','warn');return;}
  const item=appStore.months[activeMonth]||{};
+ if(!last&&!item.locked){setStatus(item.unlockedArchive?'這個月是舊版規則排的；要回到原本的班表請按「恢復封存」，或按「排班」依新版規則重排。':'請先完成排班，才能封存本月。','warn');return;}
  if(item.locked){
   if(!unlockArmed){unlockArmed=true;refreshArchivePanel();if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=setTimeout(()=>{unlockArmed=false;refreshArchivePanel();},8000);return;}
   unlockArmed=false;if(unlockTimer!==null)clearTimeout(unlockTimer);unlockTimer=null;
+  // 舊版規則封存的月份：先留一份解除前的樣子，誤按時可以「恢復封存」原封不動還原
+  if(archivedOldRules)item.unlockedArchive=JSON.parse(JSON.stringify({lockedAt:item.lockedAt,compensationOut:item.compensationOut,burden:item.burden,schedule:item.schedule,pins:item.pins,forced:item.forced,proof:item.proof,goals:item.goals,inputSig:item.inputSig,scheduleRules:item.scheduleRules}));
   item.locked=false;delete item.lockedAt;delete item.compensationOut;delete item.burden;appStore.months[activeMonth]=item;
-  if(archivedOldRules){saveAutoNow();restoreMonthResult();setStatus('已解除本月封存。這個月是舊版規則排的，請按「排班」依新版規則修復或重排。');return;}
+  if(archivedOldRules){saveAutoNow();restoreMonthResult();refreshArchivePanel();refreshDashboard();setStatus('已解除本月封存。這個月是舊版規則排的，請按「排班」依新版規則重排；若只是誤按，請按「恢復封存」。');return;}
   saveAutoNow();render();setStatus('已解除本月封存；後續修改會讓依賴本月的下月班表需要重新驗證。');return;
  }
  if(yearReviewRequired()){setStatus('⚠ 疑似年份筆誤尚未核對，禁止封存；請先到資料檢查頁確認。','error');showStep('review');return;}
@@ -7094,7 +7106,8 @@ function refreshDashboard(){
  state.textContent=missing===null?'尚未排班':isLocked(month)?'已封存（需人工審核）':missing===0?'已排滿（待審核）':`仍缺 ${missing} 班`;
  if(item?.needsRuleRepair){state.className='state-tag warn';state.textContent='草稿未通過巡檢';}
  const messages=[];
- if(item?.needsRuleRepair)messages.push(['⚠','本月草稿需先修復。請到「本月班表」預覽修復。']);
+ if(item?.unlockedArchive&&!item.locked)messages.push(['⚠','這個月是舊版規則排的，解除封存後看不到原班表。要還原請到「發布」按「恢復封存」；要改用新版規則請按「排班」。']);
+ else if(item?.needsRuleRepair)messages.push(['⚠','本月草稿未通過目前規則。請按「排班」，會先預覽改動最少的修正。']);
  if(!rosterPersons('door').length||!rosterPersons('officer').length)messages.push(['⚠','請先建立大門與安官兩份名冊。']);
  else messages.push(['✓',`名冊已建檔：大門 ${rosterPersons('door').length} 人、安官 ${rosterPersons('officer').length} 人。`]);
  if(item?.schedule&&item.inputSig!==currentInputSig())messages.push(['⚠','這個月的既有班表與目前資料版本不同，必須重新檢查。']);
@@ -7733,7 +7746,7 @@ function initEasyUX(){
  $('assignCancel').onclick=()=>{$('assignPanel').classList.add('hidden');assignKey=null;};
  $('assignAll').onchange=showSwapOptions;
  $('assignPicker').addEventListener('change',()=>{$('assignAll').value='';$('assignSwaps').hidden=true;});
- $('smartRepair').onclick=repairCurrent;$('archiveToggle').onclick=toggleArchive;
+ $('smartRepair').onclick=repairCurrent;$('archiveToggle').onclick=toggleArchive;$('relockOld').onclick=relockOldArchive;
 
  $('roInlineDoor').onclick=()=>{inlinePool='door';renderReadonlyInline();};
 $('roInlineOfficer').onclick=()=>{inlinePool='officer';renderReadonlyInline();};
