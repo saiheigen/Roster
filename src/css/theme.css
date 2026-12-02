@@ -147,3 +147,5 @@ html.mini-mode body{background:var(--duty-board)}
 .rule-grid .rule-group{grid-column:1/-1}
 .rule-grid .rule-advanced{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .rule-grid .rule-advanced>summary{cursor:pointer;font-weight:600;color:#33566b}
+/* 底部導覽：只用文字 */
+.mobile-steps button{font-size:15px;justify-content:center;letter-spacing:.04em}
